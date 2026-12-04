@@ -24,6 +24,14 @@ import { href } from '../router'
 const WINDOW = 28
 const STREAK_WEEKS = 8
 
+/** Viktförändring i klarspråk */
+function rateText(rate: number | null) {
+  if (rate == null) return 'Väg dig några dagar så syns trenden'
+  const v = formatNumber(Math.abs(rate), 1)
+  if (Math.abs(rate) < 0.05) return 'Oförändrad senaste veckan'
+  return rate < 0 ? `Ner ${v} kg senaste veckan` : `Upp ${v} kg senaste veckan`
+}
+
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 }
@@ -161,40 +169,23 @@ export function Hem() {
         </span>
       </div>
 
-      {/* Översikt på en rad – passet ska synas direkt utan att scrolla */}
-      <div className={cx('strip', 1)} style={vi(1)}>
+      {/* Översikt på en rad, i klarspråk – passet ska synas direkt utan att scrolla */}
+      <div className={cx('strip strip--two', 1)} style={vi(1)}>
         <button type="button" className="strip-cell" onClick={() => scrollToId('vikt')} aria-label="Visa vikt">
-          <span className="label">Snitt 7 d</span>
+          <span className="label">Din vikt</span>
           <span className="strip-value num">
             {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
             <span className="kpi-unit">kg</span>
           </span>
-          <span className="strip-sub">
-            {rate == null ? (
-              'trend efter en vecka'
-            ) : (
-              <>
-                <TrendIcon size={12} aria-hidden /> {rate > 0 ? '+' : rate < 0 ? '−' : ''}
-                {formatNumber(Math.abs(rate), 1)} kg/v
-              </>
-            )}
-          </span>
+          <span className="strip-sub">{rateText(rate)}</span>
         </button>
         <button type="button" className="strip-cell" onClick={() => scrollToId('veckor')} aria-label="Visa veckor">
-          <span className="label">Veckan</span>
+          <span className="label">Den här veckan</span>
           <span className="strip-value num">
             {thisWeek}
-            <span className="kpi-unit">pass</span>
+            <span className="kpi-unit">av {goal} pass</span>
           </span>
           <WeekBlocks done={thisWeek} goal={goal} />
-        </button>
-        <button type="button" className="strip-cell" onClick={() => scrollToId('veckor')} aria-label="Visa veckor">
-          <span className="label">I rad</span>
-          <span className="strip-value num">
-            {streak}
-            <span className="kpi-unit">v</span>
-          </span>
-          <WeekColumns weeks={weeks.slice(-6)} goal={goal} light={lightWeeks} />
         </button>
       </div>
 
@@ -228,12 +219,12 @@ export function Hem() {
           <>
             <div className="today-head">
               <div>
-                <h1 className="today-title">{trainSession.title}</h1>
+                <h1 className="today-title">Idag: {trainSession.title}</h1>
                 <p className="today-sub">
-                  Pass {trainSession.id} · {trainSession.focus}
-                  {activeW && ` · ${activeW.place === 'hemma' ? 'Hemma' : 'Gym'}`}
-                  {trainDeload && ' · deload'}
-                  {lowForm && ' · håll vikterna'}
+                  {items.length} övningar · ca {Math.round(items.length * 10)} minuter
+                  {activeW && ` · ${activeW.place === 'hemma' ? 'hemma' : 'gym'}`}
+                  {trainDeload && ' · lättare vecka'}
+                  {lowForm && ' · ta det lugnt idag'}
                 </p>
               </div>
               {!activeW && (
@@ -305,11 +296,12 @@ export function Hem() {
               </>
             ) : (
               <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => ensureWorkout()}>
-                Starta pass
+                Starta passet
               </button>
             )}
 
             <SwipeDeck
+              showNext={!!activeW}
               items={items}
               index={deckIndex}
               loggedFor={loggedFor}
@@ -350,7 +342,7 @@ export function Hem() {
         <h2 className="label" style={{ marginBottom: 'var(--s-2)' }}>Vikt</h2>
         <div className="panel-head">
           <div>
-            <div className="label">Snitt 7 d</div>
+            <div className="label">Snittvikt senaste veckan</div>
             <div className="big-value">
               {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
               <span className="kpi-unit">kg</span>

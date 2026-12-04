@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CaretLeft } from '@phosphor-icons/react'
 import { db, type Daily, type SetLog } from '../db/db'
 import type { Overrides } from '../logic/progression'
@@ -6,7 +7,7 @@ import { repLabel } from '../logic/program'
 import type { PbResult, PlannedValues, TrainItem } from '../logic/training'
 import { href } from '../router'
 import { CheckRow, parseNum } from './form'
-import { CountUp, formatNumber } from './ui'
+import { formatNumber } from './ui'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
 
@@ -87,9 +88,11 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
   const { slot, exercise, target, step, warmups, planned, bodyweight, index } = item
   const [editingWeight, setEditingWeight] = useState(false)
   const [editingSet, setEditingSet] = useState<number | null>(null)
+  const [more, setMore] = useState(false)
   const canEditWeight = interactive && !bodyweight && target.kg != null
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
-  const doneCount = logged.filter(Boolean).length
+  const reps = slot.repMin === slot.repMax ? `${slot.repMin}` : `${slot.repMin}–${slot.repMax}`
+  const per = slot.unit === 'reps/ben' ? ' per ben' : slot.unit === 'reps/sida' ? ' per sida' : ''
 
   return (
     <>
@@ -101,7 +104,6 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <a className="carousel-name" href={href('ovningar', exercise.id)} draggable={false}>
             {exercise.name}
           </a>
-          <span className="card-meta">{exercise.primary.join(', ')}</span>
         </div>
         {/* Liten bild i hörnet – byts mot riktig bild/animation när den finns */}
         <a className="card-thumb" href={href('ovningar', exercise.id)} draggable={false} aria-label={`${exercise.name}, visa övningen`}>
@@ -110,11 +112,12 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           </span>
         </a>
       </div>
+
       <div className="carousel-body">
-        {/* Kortets hjälte: dagens vikt och set × reps */}
+        {/* Bara det som behövs: vikt och hur många set */}
         <div className={target.kind === 'increase' ? 'card-hero card-hero--up' : 'card-hero'}>
           <div className="card-hero-kg">
-            <span className="label">Idag</span>
+            <span className="label">Vikt</span>
             {canEditWeight ? (
               <button type="button" className="hero-kg num" onPointerDown={stop} onClick={() => setEditingWeight(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
                 {kg(target.kg!)}
@@ -126,41 +129,24 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
                 {!bodyweight && target.kg != null && <span className="hero-unit">kg</span>}
               </span>
             )}
-            {canEditWeight && (
-              <button type="button" className="today-edit" onPointerDown={stop} onClick={() => setEditingWeight(true)}>
-                Ändra vikt
-              </button>
-            )}
           </div>
           <div className="card-hero-sets">
-            <span className="hero-sets num">{repLabel(slot)}</span>
-            {(target.lastKg != null && !bodyweight) || target.lastReps.length ? (
-              <span className="hero-last">
-                Senast {target.lastKg != null && !bodyweight ? `${kg(target.lastKg)} kg × ` : ''}
-                {target.lastReps.join(' · ')}
-              </span>
-            ) : (
-              <span className="hero-last">Första gången</span>
-            )}
+            <span className="hero-sets num">{slot.sets} set</span>
+            <span className="hero-last">
+              {reps} lyft per set{per}
+            </span>
           </div>
         </div>
 
-        {editingWeight && target.kg != null ? (
+        {editingWeight && target.kg != null && (
           <WeightEditor exerciseId={exercise.id} value={target.kg} step={step} manual={target.kind === 'manual'} onClose={() => setEditingWeight(false)} />
-        ) : (
-          <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
         )}
 
-        {warmups.length > 0 && (
-          <p className="warmup-line">
-            <span className="label">Uppvärmning</span> <span className="num">{warmups.map((w) => `${kg(w.kg)}×${w.reps}`).join(' · ')}</span>
-          </p>
-        )}
-
+        <p className="set-help">Tryck på ett set när du har gjort det</p>
         <div className="setdots" role="group" aria-label="Set">
           {planned.map((p, i) => {
             const l = logged[i]
-            const reps = l?.reps ?? p.reps
+            const r = l?.reps ?? p.reps
             return (
               <button
                 key={i}
@@ -169,10 +155,10 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
                 disabled={!interactive}
                 onPointerDown={stop}
                 onClick={() => (l ? setEditingSet(editingSet === i ? null : i) : onTapSet(i))}
-                aria-label={l ? `Set ${i + 1}: ${reps} reps klart, tryck för att ändra` : `Set ${i + 1}: ${reps} reps, tryck när klart`}
+                aria-label={l ? `Set ${i + 1}: ${r} lyft gjort, tryck för att ändra` : `Set ${i + 1}, tryck när det är gjort`}
               >
-                <span className="setdot-reps num">{reps}</span>
-                <span className="setdot-sub">{l ? (bodyweight ? 'klart' : `${kg(l.kg)} kg`) : `set ${i + 1}`}</span>
+                <span className="setdot-reps num">{l ? '✓' : i + 1}</span>
+                {l && <span className="setdot-sub">{r} lyft</span>}
               </button>
             )
           })}
@@ -180,15 +166,15 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
 
         {editingSet != null && logged[editingSet] && (
           <div className="setedit" onPointerDown={stop}>
-            <span className="small muted">Set {editingSet + 1}</span>
+            <span className="small muted">Set {editingSet + 1} – hur många lyft blev det?</span>
             <div className="setedit-row">
-              <button type="button" className="wedit-step" aria-label="En rep färre" onClick={() => onEditSet(editingSet, { reps: Math.max(0, logged[editingSet]!.reps - 1) })}>
+              <button type="button" className="wedit-step" aria-label="Ett lyft färre" onClick={() => onEditSet(editingSet, { reps: Math.max(0, logged[editingSet]!.reps - 1) })}>
                 −
               </button>
               <span className="setedit-val num">
-                {logged[editingSet]!.reps} <span className="kpi-unit">reps</span>
+                {logged[editingSet]!.reps} <span className="kpi-unit">lyft</span>
               </span>
-              <button type="button" className="wedit-step" aria-label="En rep till" onClick={() => onEditSet(editingSet, { reps: logged[editingSet]!.reps + 1 })}>
+              <button type="button" className="wedit-step" aria-label="Ett lyft till" onClick={() => onEditSet(editingSet, { reps: logged[editingSet]!.reps + 1 })}>
                 +
               </button>
             </div>
@@ -217,20 +203,70 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
               <span className="pb-main num">
                 {kg(pb.kg)} kg × {pb.reps}
               </span>
-              <span className="pb-e1rm">
-                1RM <CountUp className="num" value={pb.to} decimals={1} /> kg
-              </span>
             </div>
           </div>
         )}
 
         {interactive && (
-          <p className="small muted deck-hint">
-            {doneCount === 0 ? 'Tryck på ett set när det är klart, eller svep vänster när hela övningen är klar.' : doneCount < planned.length ? 'Svep vänster när övningen är klar – resten loggas som planerat.' : 'Klart! Svep vänster till nästa.'}
-          </p>
+          <button type="button" className="link-btn more-btn" onPointerDown={stop} onClick={() => setMore((m) => !m)} aria-expanded={more}>
+            {more ? 'Visa mindre' : 'Mer om övningen'}
+          </button>
+        )}
+        {more && (
+          <div className="card-more" onPointerDown={stop}>
+            {warmups.length > 0 && (
+              <p>
+                <strong>Värm upp först:</strong> {warmups.map((w) => `${kg(w.kg)} kg × ${w.reps}`).join(', ')}
+              </p>
+            )}
+            <p>
+              <strong>Förra gången:</strong>{' '}
+              {target.lastReps.length ? `${target.lastKg != null && !bodyweight ? `${kg(target.lastKg)} kg, ` : ''}${target.lastReps.join(' · ')} lyft` : 'första gången du gör den här övningen'}
+            </p>
+            <p>
+              <strong>Om vikten:</strong> {target.message}
+            </p>
+            <p>
+              <strong>Tränar:</strong> {exercise.primary.join(', ').toLowerCase()}
+            </p>
+            {canEditWeight && (
+              <button type="button" className="link-btn" onClick={() => setEditingWeight(true)}>
+                Ändra vikt
+              </button>
+            )}
+            <a className="link-btn" href={href('ovningar', exercise.id)} style={{ marginLeft: 'var(--s-4)' }}>
+              Så gör du övningen
+            </a>
+          </div>
         )}
       </div>
     </>
+  )
+}
+
+/** Visas en gång: mörk ruta med en hand som visar hur man sveper */
+export function SwipeTutorial({ onDone }: { onDone: () => void }) {
+  // Portal till body: inglidningsanimationer på startsidan får inte bli dess ram
+  return createPortal(
+    <div className="tutorial" role="dialog" aria-modal="true" aria-label="Så använder du korten">
+      <svg className="tutorial-hand" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M26 34V14a5 5 0 0 1 10 0v16l12 3a6 6 0 0 1 4.5 7l-2.5 12a8 8 0 0 1-8 6H31a8 8 0 0 1-6.4-3.2L14 40a4.5 4.5 0 0 1 7-5.6z" fill="#EDEBE7" stroke="#111214" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+      <p className="tutorial-title">
+        Svep åt vänster
+        <br />
+        när övningen är klar
+      </p>
+      <p className="tutorial-text">
+        Tryck på ett set när du har gjort det.
+        <br />
+        Glömmer du – svep ändå, så räknas alla set.
+      </p>
+      <button type="button" className="btn btn--primary" onClick={onDone}>
+        Uppfattat
+      </button>
+    </div>,
+    document.body,
   )
 }
 
@@ -251,7 +287,9 @@ export function SwipeDeck({
   onEditSet,
   onRemoveSet,
   finale,
+  showNext = true,
 }: {
+  showNext?: boolean
   items: TrainItem[]
   index: number
   loggedFor: (item: TrainItem) => (SetLog | undefined)[]
@@ -277,7 +315,7 @@ export function SwipeDeck({
   // Visa hur man sveper tills man har gjort det en gång
   const [hint, setHint] = useState(() => {
     try {
-      return !localStorage.getItem('level.swiped') && !reducedMotion()
+      return !localStorage.getItem('level.swiped')
     } catch {
       return false
     }
@@ -370,6 +408,7 @@ export function SwipeDeck({
   return (
     <div className="deck">
       {/* Nästa övning hänger över kortet, så du vet vart du ska innan du sveper */}
+      {showNext && (
       <div className="deck-next" aria-live="polite" key={next?.exercise.id ?? 'finale'}>
         <span className="label">Nästa</span>
         <span className="deck-next-name">{next ? next.exercise.name : 'Finisher och avslut'}</span>
@@ -380,6 +419,7 @@ export function SwipeDeck({
           </span>
         )}
       </div>
+      )}
       <div className={remainingBehind > 0 ? 'deck-stack deck-stack--pile' : 'deck-stack'}>
         {/* Korthög: kanter från kommande kort syns under det översta */}
         {remainingBehind > 1 && <div className="deck-ghost" aria-hidden style={{ transform: `translateY(${34 - progress * 17}px) scale(${0.88 + progress * 0.05})` }} />}
@@ -390,7 +430,7 @@ export function SwipeDeck({
         )}
         <div
           ref={cardRef}
-          className={['deck-card', (dragging || snap) && 'deck-card--drag', entering && 'deck-card--enter', hint && !dragging && dx === 0 && 'deck-card--hint'].filter(Boolean).join(' ')}
+          className={['deck-card', (dragging || snap) && 'deck-card--drag', entering && 'deck-card--enter', hint && !dragging && dx === 0 && !reducedMotion() && 'deck-card--hint'].filter(Boolean).join(' ')}
           style={{ transform: `translateX(${dx}px) rotate(${dx / 28}deg)` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -418,12 +458,13 @@ export function SwipeDeck({
         </div>
       </div>
       <div className="deck-actions">
-        <span className="small muted">{index === 0 ? 'Svep vänster när du är klar' : 'Vänster: klar · höger: backa'}</span>
+        <span className="small muted">{index === 0 ? 'Svep åt vänster när övningen är klar' : 'Svep vänster när du är klar · höger för att gå tillbaka'}</span>
         {/* Ingen synlig knapp – man sveper. Dold knapp för skärmläsare och tangentbord. */}
         <button type="button" className="sr-only" onClick={complete}>
           Övningen klar, nästa
         </button>
       </div>
+      {hint && <SwipeTutorial onDone={markSwiped} />}
     </div>
   )
 }
