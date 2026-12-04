@@ -1454,3 +1454,395 @@ a.row:active {
   gap: var(--s-3);
   margin-top: var(--s-2);
 }
+
+/* ---------- Pågående pass ---------- */
+
+.active {
+  padding-bottom: 96px; /* plats för vilotimern */
+}
+
+.active-clock {
+  text-align: right;
+}
+
+.active-clock .num {
+  display: block;
+  font-size: var(--num-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.steps-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin-top: var(--s-4);
+}
+
+.step-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-family: var(--font-num);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.step-chip[aria-selected='true'] {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.step-chip-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--text);
+  transform-origin: left;
+  transition: transform var(--dur-med) var(--ease-out);
+}
+
+.step-chip--done .step-chip-bar {
+  background: var(--accent);
+}
+
+.logger {
+  margin-top: var(--s-5);
+}
+
+.logger-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.logger-name {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.swap {
+  margin-top: var(--s-3);
+  padding: var(--s-3) 0;
+}
+
+.swap .row[aria-current='true'] .row-title {
+  font-weight: 700;
+}
+
+.setgroup {
+  margin-top: var(--s-5);
+}
+
+.setgroup > .label {
+  margin-bottom: var(--s-2);
+}
+
+.setline {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+
+.setgroup > .label + .setline,
+.setgroup > .label + .setcard {
+  border-top: 1px solid var(--line);
+}
+
+.setline-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  flex: 1;
+  min-height: 60px;
+  align-self: stretch;
+  padding: var(--s-3) 0;
+  text-align: left;
+}
+
+.setline-idx {
+  width: 28px;
+  color: var(--text-3);
+  font-size: var(--fs-lg);
+}
+
+.setline-val {
+  font-size: var(--num-sm);
+  font-weight: 600;
+}
+
+.setline-rir {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.setline--done .setline-val {
+  color: var(--text-2);
+}
+
+.setline--warm .setline-val {
+  font-size: var(--fs-lg);
+}
+
+.setcard {
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setcard-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.setcard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.setcard-grid--one {
+  grid-template-columns: 1fr;
+}
+
+.setcard .rir {
+  margin-top: var(--s-4);
+}
+
+.rir .label {
+  display: block;
+  margin-bottom: var(--s-2);
+}
+
+.rir .seg button {
+  min-width: 0;
+  font-size: var(--fs-lg);
+}
+
+.setcard-done {
+  margin-top: var(--s-4);
+  min-height: 60px;
+}
+
+.stepper .label {
+  display: block;
+  margin-bottom: var(--s-2);
+}
+
+.stepper-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.stepper-btn {
+  min-height: 64px;
+  font-family: var(--font-num);
+  font-size: 1.75rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.stepper-btn:active {
+  background: var(--bg-press);
+  color: var(--text);
+}
+
+.stepper-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-inline: 1px solid var(--line);
+}
+
+.stepper-value input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+  outline: none;
+}
+
+.stepper-unit {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.active-nav {
+  display: flex;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+.active-nav .btn--primary {
+  flex: 1;
+}
+
+/* ---------- Vilotimer ---------- */
+
+.restbar {
+  position: fixed;
+  z-index: 45;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--sab));
+  padding: var(--s-3) calc(var(--gutter) + var(--sar)) var(--s-3) calc(var(--gutter) + var(--sal));
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+
+[data-nav='side'] .restbar {
+  left: calc(var(--rail-w) + var(--sal));
+  bottom: 0;
+  padding-bottom: calc(var(--s-3) + var(--sab));
+}
+
+.restbar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--text);
+  transform-origin: left;
+}
+
+.restbar--over .restbar-fill {
+  background: var(--accent);
+  transform: scaleX(1) !important;
+}
+
+.restbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.restbar-time {
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.restbar--over .restbar-time {
+  font-size: var(--fs-xl);
+  color: var(--accent-text);
+}
+
+.restbar-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.restbar-btn {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* ---------- Personbästa ---------- */
+
+.pb {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  animation: pb-in var(--dur-med) var(--ease-out);
+}
+
+.pb + .pb {
+  margin-top: var(--s-2);
+}
+
+.pb .label {
+  color: var(--accent-text);
+}
+
+.pb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+}
+
+.pb-main {
+  font-size: var(--num-sm);
+  font-weight: 600;
+}
+
+.pb-e1rm {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+@keyframes pb-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Intervalltimer ---------- */
+
+.interval {
+  padding: var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.interval--hard {
+  border-color: var(--accent);
+}
+
+.interval-phase {
+  margin-top: var(--s-1);
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.interval--hard .interval-phase {
+  color: var(--accent-text);
+}
+
+.interval-time {
+  font-size: var(--num-xl);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.interval-done {
+  font-weight: 600;
+}

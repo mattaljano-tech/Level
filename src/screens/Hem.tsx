@@ -10,7 +10,9 @@ import { addDays, daysBetween, today } from '../logic/dates'
 import { isDeloadWeek, nextSession, programPosition, resolveSlot } from '../logic/program'
 import { computeTarget, isLowForm, proteinRange, sessionsFor, stepFor, type Overrides } from '../logic/progression'
 import { rollingAverage, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
+import { ACTIVE_KEY, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
+import { href } from '../router'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -52,6 +54,16 @@ export function Hem() {
     if (!currentWeek) return
     const next = isLight ? lightWeeks.filter((w) => w !== currentWeek.start) : [...lightWeeks, currentWeek.start]
     db.kv.put({ key: 'lightWeeks', value: next })
+  }
+
+  /* Starta pass: med dagsform gjord startar passet direkt, annars visas dagsformen först */
+  const activeWorkout = useLive(() => db.kv.get(ACTIVE_KEY), [])?.value as ActiveState | undefined
+  const startPass = async () => {
+    if (!activeWorkout) {
+      await db.kv.put({ key: 'plannedPlace', value: place })
+      if (formDone) await startWorkout(session.id, place, deload, daily)
+    }
+    window.location.hash = href('pass')
   }
 
   /* Hur långt du har kommit i dagens kortlek – sparas så det överlever omstart */
@@ -168,8 +180,8 @@ export function Hem() {
             ]}
           />
         </div>
-        <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} disabled>
-          Starta pass
+        <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={startPass}>
+          {activeWorkout ? 'Fortsätt pass' : 'Starta pass'}
         </button>
         <SwipeDeck
           items={items}
