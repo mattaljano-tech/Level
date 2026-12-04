@@ -3593,3 +3593,15 @@ a.row:active {
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
+
+/* Viktpanelen: rubrik och trendtext under varandra i stället för bredvid */
+.panel--below .panel-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.panel--below .panel-trend {
+  align-items: flex-start;
+  text-align: left;
+}
