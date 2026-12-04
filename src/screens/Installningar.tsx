@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CaretRight, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
+import { CaretDown, CaretRight, CaretUp, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
 import { CheckRow, NumberInput, TextInput } from '../components/form'
 import { Row, Section, Segmented, Wordmark } from '../components/ui'
 import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
@@ -23,6 +23,7 @@ const ok = (v: number | null, lo: number, hi: number): v is number => v != null 
 export function Installningar() {
   const { theme, nav, update } = useSettings()
   const p = useProfile()
+  const [advanced, setAdvanced] = useState(false)
 
   return (
     <>
@@ -56,15 +57,7 @@ export function Installningar() {
         <div className="field">
           <span className="field-label">Veckomål</span>
           <SessionsPicker value={p.sessionsPerWeek} onChange={(v) => save({ sessionsPerWeek: v })} />
-          <p className="field-hint">Det du tror att du hinner en vanlig vecka. Programmet roterar oavsett.</p>
-        </div>
-        <div className="field field-pair">
-          <NumberInput label="Viktsteg överkropp" unit="kg" value={p.stepUpperKg} onChange={(v) => ok(v, 0.5, 10) && save({ stepUpperKg: v })} />
-          <NumberInput label="Viktsteg underkropp" unit="kg" value={p.stepLowerKg} onChange={(v) => ok(v, 0.5, 20) && save({ stepLowerKg: v })} />
-        </div>
-        <div className="field field-pair">
-          <NumberInput label="Vila basövningar" unit="s" decimals={0} value={p.restBaseSec} onChange={(v) => ok(v, 30, 600) && save({ restBaseSec: v })} />
-          <NumberInput label="Vila isolering" unit="s" decimals={0} value={p.restIsoSec} onChange={(v) => ok(v, 15, 300) && save({ restIsoSec: v })} />
+          <p className="field-hint">Det du tror att du hinner en vanlig vecka. Passen turas om oavsett.</p>
         </div>
       </Section>
 
@@ -124,19 +117,50 @@ export function Installningar() {
               { value: 'side', label: 'Sida' },
             ]}
           />
-          <p className="field-hint">Sidorail passar bra om du håller telefonen i vänster hand.</p>
+          <p className="field-hint">Menyn på sidan passar bra om du håller telefonen i vänster hand.</p>
         </div>
-      </Section>
-
-      <Section title="Spotify">
-        <SpotifySettings />
       </Section>
 
       <DataSection />
 
+      {/* Det mesta här behöver ingen röra – därför ihopfällt */}
+      <section className="section">
+        <button type="button" className="advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)}>
+          <span>
+            <span className="row-title">Avancerat</span>
+            <span className="row-sub" style={{ display: 'block' }}>
+              Viktökning, vilotider, Spotify
+            </span>
+          </span>
+          {advanced ? <CaretUp size={18} aria-hidden /> : <CaretDown size={18} aria-hidden />}
+        </button>
+        {advanced && (
+          <div className="advanced-body">
+            <div className="field field-pair">
+              <NumberInput label="Viktökning överkropp" unit="kg" value={p.stepUpperKg} onChange={(v) => ok(v, 0.5, 10) && save({ stepUpperKg: v })} />
+              <NumberInput label="Viktökning underkropp" unit="kg" value={p.stepLowerKg} onChange={(v) => ok(v, 0.5, 20) && save({ stepLowerKg: v })} />
+            </div>
+            <p className="field-hint">Så mycket tyngre det blir när du klarar alla lyft i alla set.</p>
+            <div className="field field-pair">
+              <NumberInput label="Vila tunga övningar" unit="s" decimals={0} value={p.restBaseSec} onChange={(v) => ok(v, 30, 600) && save({ restBaseSec: v })} />
+              <NumberInput label="Vila lätta övningar" unit="s" decimals={0} value={p.restIsoSec} onChange={(v) => ok(v, 15, 300) && save({ restIsoSec: v })} />
+            </div>
+            <p className="field-hint">Tunga övningar är till exempel knäböj och bänkpress, lätta är till exempel sidolyft och lårcurl.</p>
+
+            <h2 className="label" style={{ marginTop: 'var(--s-5)' }}>
+              Spotify
+            </h2>
+            <SpotifySettings />
+
+            <div className="rows" style={{ marginTop: 'var(--s-5)' }}>
+              <Row title="Designsystem" sub="Färger, typografi och komponenter" href={href('installningar', 'design')} end={<CaretRight size={18} aria-hidden />} />
+            </div>
+          </div>
+        )}
+      </section>
+
       <Section title="Om appen">
         <div className="rows">
-          <Row title="Designsystem" sub="Färger, typografi och komponenter" href={href('installningar', 'design')} end={<CaretRight size={18} aria-hidden />} />
           <Row title="Version" end={<span className="num">{__APP_VERSION__}</span>} />
         </div>
         <div className="about">

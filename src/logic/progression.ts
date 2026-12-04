@@ -83,7 +83,7 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
       lastKg: null,
       lastReps: [],
       repsToIncrease: null,
-      message: start && !bodyweight ? 'Första passet – känn efter att sista repet är tungt men rent.' : 'Första gången – hitta en vikt där sista repet är tungt men rent.',
+      message: start && !bodyweight ? 'Första passet – sista lyftet i varje set ska kännas tungt men gå att göra med bra teknik.' : 'Första gången – hitta en vikt där sista lyftet är tungt men går att göra med bra teknik.',
     }
   }
 
@@ -93,7 +93,7 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
   const missedBottom = (h: SetLog[] | undefined) => !!h && h.some((s) => s.reps < slot.repMin)
 
   if (opts.deload) {
-    return { kind: 'deload', kg: lastKg, lastKg, lastReps, repsToIncrease, message: 'Deloadvecka – samma vikt, halva seten. Kroppen hinner återhämta sig.' }
+    return { kind: 'deload', kg: lastKg, lastKg, lastReps, repsToIncrease, message: 'Återhämtningsvecka – samma vikt, halva seten. Kroppen hinner återhämta sig.' }
   }
 
   if (bodyweight) {
@@ -103,7 +103,7 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
       lastKg,
       lastReps,
       repsToIncrease,
-      message: allTop ? 'Alla set i toppen – gör övningen svårare eller långsammare.' : `Sikta på en rep mer än förra gången.`,
+      message: allTop ? 'Alla set i toppen – gör övningen svårare eller långsammare.' : `Sikta på ett lyft mer än förra gången.`,
     }
   }
 
@@ -121,10 +121,10 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
 
   const message =
     repsToIncrease === 1
-      ? '1 rep kvar till viktökning.'
+      ? 'Ett lyft till, så ökar vikten.'
       : repsToIncrease != null && repsToIncrease <= 4
-        ? `${repsToIncrease} reps kvar till viktökning.`
-        : 'Samma vikt – sikta på en rep mer i något set.'
+        ? `${repsToIncrease} lyft till, så ökar vikten.`
+        : 'Samma vikt – sikta på ett lyft mer i något set.'
   return { kind: 'hold', kg: lastKg, lastKg, lastReps, repsToIncrease, message }
 }
 

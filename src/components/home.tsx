@@ -1,15 +1,21 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { CaretLeft } from '@phosphor-icons/react'
+import { ArrowRight, CaretLeft, PencilSimple } from '@phosphor-icons/react'
 import { db, type Daily, type SetLog } from '../db/db'
 import type { Overrides } from '../logic/progression'
 import { repLabel } from '../logic/program'
+import { plainOf } from '../data/plain'
 import type { PbResult, PlannedValues, TrainItem } from '../logic/training'
 import { href } from '../router'
 import { CheckRow, parseNum } from './form'
 import { formatNumber } from './ui'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
+
+/** "8" om alla set har samma mål, annars "8 · 8 · 7" */
+function goalText(reps: number[]) {
+  return reps.every((r) => r === reps[0]) ? String(reps[0] ?? '') : reps.join(' · ')
+}
 
 /** Sparar en egen vikt för övningen. null = återgå till appens förslag. */
 export async function setWeightOverride(exerciseId: string, kgValue: number | null) {
@@ -91,8 +97,8 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
   const [more, setMore] = useState(false)
   const canEditWeight = interactive && !bodyweight && target.kg != null
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
-  const reps = slot.repMin === slot.repMax ? `${slot.repMin}` : `${slot.repMin}–${slot.repMax}`
-  const per = slot.unit === 'reps/ben' ? ' per ben' : slot.unit === 'reps/sida' ? ' per sida' : ''
+  const range = slot.repMin === slot.repMax ? `${slot.repMin}` : `${slot.repMin}–${slot.repMax}`
+  const per = slot.unit === 'reps/ben' ? ' per ben' : slot.unit === 'reps/sida' ? ' per sida' : ' per set'
 
   return (
     <>
@@ -104,6 +110,7 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <a className="carousel-name" href={href('ovningar', exercise.id)} draggable={false}>
             {exercise.name}
           </a>
+          {plainOf(exercise.id) && <span className="card-plain">{plainOf(exercise.id)}</span>}
         </div>
         {/* Liten bild i hörnet – byts mot riktig bild/animation när den finns */}
         <a className="card-thumb" href={href('ovningar', exercise.id)} draggable={false} aria-label={`${exercise.name}, visa övningen`}>
@@ -119,9 +126,10 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <div className="card-hero-kg">
             <span className="label">Vikt</span>
             {canEditWeight ? (
-              <button type="button" className="hero-kg num" onPointerDown={stop} onClick={() => setEditingWeight(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
+              <button type="button" className="hero-kg hero-kg--edit num" onPointerDown={stop} onClick={() => setEditingWeight(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
                 {kg(target.kg!)}
                 <span className="hero-unit">kg</span>
+                <PencilSimple className="hero-pencil" size={18} aria-hidden />
               </button>
             ) : (
               <span className="hero-kg num">
@@ -133,7 +141,7 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <div className="card-hero-sets">
             <span className="hero-sets num">{slot.sets} set</span>
             <span className="hero-last">
-              {reps} lyft per set{per}
+              Sikta på {goalText(planned.map((p) => p.reps))} lyft{per}
             </span>
           </div>
         </div>
@@ -142,7 +150,7 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <WeightEditor exerciseId={exercise.id} value={target.kg} step={step} manual={target.kind === 'manual'} onClose={() => setEditingWeight(false)} />
         )}
 
-        <p className="set-help">Tryck på ett set när du har gjort det</p>
+        {interactive && <p className="set-help">Tryck på setet när du har gjort det. Blev det färre lyft – tryck igen och ändra.</p>}
         <div className="setdots" role="group" aria-label="Set">
           {planned.map((p, i) => {
             const l = logged[i]
@@ -155,10 +163,10 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
                 disabled={!interactive}
                 onPointerDown={stop}
                 onClick={() => (l ? setEditingSet(editingSet === i ? null : i) : onTapSet(i))}
-                aria-label={l ? `Set ${i + 1}: ${r} lyft gjort, tryck för att ändra` : `Set ${i + 1}, tryck när det är gjort`}
+                aria-label={l ? `Set ${i + 1}: ${r} lyft gjort, tryck för att ändra` : `Set ${i + 1}, mål ${r} lyft. Tryck när det är gjort`}
               >
                 <span className="setdot-reps num">{l ? '✓' : i + 1}</span>
-                {l && <span className="setdot-sub">{r} lyft</span>}
+                <span className="setdot-sub">{l ? `${r} lyft` : `mål ${r}`}</span>
               </button>
             )
           })}
@@ -220,6 +228,9 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
               </p>
             )}
             <p>
+              <strong>Så blir det tyngre:</strong> klarar du {slot.repMax} lyft i alla set ({range} är spannet) {bodyweight ? 'gör du övningen svårare nästa gång' : 'ökar vikten nästa gång'}.
+            </p>
+            <p>
               <strong>Förra gången:</strong>{' '}
               {target.lastReps.length ? `${target.lastKg != null && !bodyweight ? `${kg(target.lastKg)} kg, ` : ''}${target.lastReps.join(' · ')} lyft` : 'första gången du gör den här övningen'}
             </p>
@@ -244,23 +255,21 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
   )
 }
 
-/** Visas en gång: mörk ruta med en hand som visar hur man sveper */
+/** Visas en gång, efter att första övningens alla set är gjorda: så går man vidare */
 export function SwipeTutorial({ onDone }: { onDone: () => void }) {
   // Portal till body: inglidningsanimationer på startsidan får inte bli dess ram
   return createPortal(
-    <div className="tutorial" role="dialog" aria-modal="true" aria-label="Så använder du korten">
+    <div className="tutorial" role="dialog" aria-modal="true" aria-label="Så går du vidare">
       <svg className="tutorial-hand" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
         <path d="M26 34V14a5 5 0 0 1 10 0v16l12 3a6 6 0 0 1 4.5 7l-2.5 12a8 8 0 0 1-8 6H31a8 8 0 0 1-6.4-3.2L14 40a4.5 4.5 0 0 1 7-5.6z" fill="#EDEBE7" stroke="#111214" strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <p className="tutorial-title">
-        Svep åt vänster
+        Snyggt – första övningen
         <br />
-        när övningen är klar
+        är klar
       </p>
       <p className="tutorial-text">
-        Tryck på ett set när du har gjort det.
-        <br />
-        Glömmer du – svep ändå, så räknas alla set.
+        Tryck på knappen under kortet – eller svep kortet åt vänster – för att gå till nästa övning.
       </p>
       <button type="button" className="btn btn--primary" onClick={onDone}>
         Uppfattat
@@ -272,9 +281,106 @@ export function SwipeTutorial({ onDone }: { onDone: () => void }) {
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+type Ask = 'unmarked' | 'edit'
+
 /**
- * Kortlek med dagens övningar. Svep vänster när övningen är klar, höger för att backa.
+ * Frågan när en övning lämnas med set som inte är markerade: gjorde du dem eller hoppade du över dem?
+ * Svaret avgör vad som loggas, så att statistik och personbästa stämmer.
+ * Är alla set markerade går man vidare direkt – svepet ska kännas som ett svep.
+ */
+function DoneSheet({
+  ask,
+  item,
+  logged,
+  nextName,
+  onFillAndNext,
+  onFillAndEdit,
+  onSkip,
+  onNext,
+  onEditSet,
+  onClose,
+}: {
+  ask: Ask
+  item: TrainItem
+  logged: (SetLog | undefined)[]
+  nextName: string
+  onFillAndNext: () => void
+  onFillAndEdit: () => void
+  onSkip: () => void
+  onNext: () => void
+  onEditSet: (i: number, reps: number) => void
+  onClose: () => void
+}) {
+  const missing = logged.filter((l) => !l).length
+  const goals = item.planned.map((p) => p.reps)
+  const goal = goalText(goals)
+  const unit = item.slot.unit === 'reps/ben' ? ' per ben' : item.slot.unit === 'reps/sida' ? ' per sida' : ''
+
+  return createPortal(
+    <div className="sheet-wrap" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <p className="sheet-kicker">{item.exercise.name}</p>
+        {ask === 'unmarked' && (
+          <>
+            <h2 className="sheet-title" id="sheet-title">
+              {missing === 1 ? '1 set är inte markerat' : `${missing} set är inte markerade`}
+            </h2>
+            <div className="sheet-actions">
+              <button type="button" className="btn btn--primary btn--block" onClick={onFillAndNext}>
+                Jag gjorde dem – {goal} lyft{unit}
+              </button>
+              <button type="button" className="btn btn--secondary btn--block" onClick={onFillAndEdit}>
+                Jag gjorde dem, men färre lyft
+              </button>
+              <button type="button" className="btn btn--secondary btn--block" onClick={onSkip}>
+                Jag hoppade över dem
+              </button>
+            </div>
+          </>
+        )}
+        {ask === 'edit' && (
+          <>
+            <h2 className="sheet-title" id="sheet-title">
+              Hur många lyft blev det?
+            </h2>
+            <div className="sheet-sets">
+              {logged.map((l, i) =>
+                l ? (
+                  <div className="sheet-set" key={i}>
+                    <span className="sheet-set-name">Set {i + 1}</span>
+                    <button type="button" className="wedit-step" aria-label={`Set ${i + 1}, ett lyft färre`} onClick={() => onEditSet(i, Math.max(0, l.reps - 1))}>
+                      −
+                    </button>
+                    <span className="sheet-set-val num">
+                      {l.reps} <span className="kpi-unit">lyft</span>
+                    </span>
+                    <button type="button" className="wedit-step" aria-label={`Set ${i + 1}, ett lyft till`} onClick={() => onEditSet(i, l.reps + 1)}>
+                      +
+                    </button>
+                  </div>
+                ) : null,
+              )}
+            </div>
+            <div className="sheet-actions">
+              <button type="button" className="btn btn--primary btn--block" onClick={onNext}>
+                Spara – vidare till {nextName}
+              </button>
+            </div>
+          </>
+        )}
+        <button type="button" className="link-btn sheet-close" onClick={onClose}>
+          Tillbaka till övningen
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/**
+ * Kortlek med dagens övningar. Knappen under kortet eller svep vänster går vidare, svep höger backar.
  * Vertikal scroll fungerar som vanligt på kortet.
+ * preview = passet har inte startat: bara en nedtonad förhandsvisning av första övningen.
  */
 export function SwipeDeck({
   items,
@@ -282,19 +388,23 @@ export function SwipeDeck({
   loggedFor,
   pbFor,
   onDone,
+  onFill,
   onBack,
   onTapSet,
   onEditSet,
   onRemoveSet,
   finale,
-  showNext = true,
+  preview = false,
 }: {
-  showNext?: boolean
+  preview?: boolean
   items: TrainItem[]
   index: number
   loggedFor: (item: TrainItem) => (SetLog | undefined)[]
   pbFor: (item: TrainItem) => PbResult | null
-  onDone: (item: TrainItem) => void
+  /** fill = logga set som inte bockats av */
+  onDone: (item: TrainItem, fill: boolean) => void
+  /** Logga omarkerade set utan att gå vidare */
+  onFill: (item: TrainItem) => Promise<void>
   onBack: () => void
   onTapSet: (item: TrainItem, i: number) => void
   onEditSet: (item: TrainItem, i: number, patch: Partial<PlannedValues>) => void
@@ -306,22 +416,26 @@ export function SwipeDeck({
   const [dx, setDx] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [entering, setEntering] = useState(false)
+  const [ask, setAsk] = useState<Ask | null>(null)
   // Under bytet: inga övergångar, så att kortet bakom (som redan växt fram) blir det översta utan att något glider tillbaka
   const [snap, setSnap] = useState(false)
 
   const current = index < items.length ? items[index] : null
   const next = index + 1 < items.length ? items[index + 1] : null
   const remainingBehind = Math.max(0, items.length - index - 1)
-  // Visa hur man sveper tills man har gjort det en gång
-  const [hint, setHint] = useState(() => {
+  const logged = current ? loggedFor(current) : []
+  const allDone = logged.length > 0 && logged.every(Boolean)
+  // Visa hur man går vidare en gång – när första övningens set är gjorda, inte innan passet ens börjat
+  const [swiped, setSwiped] = useState(() => {
     try {
-      return !localStorage.getItem('level.swiped')
+      return !!localStorage.getItem('level.swiped')
     } catch {
-      return false
+      return true
     }
   })
+  const hint = !preview && !swiped && allDone && !ask
   const markSwiped = () => {
-    setHint(false)
+    setSwiped(true)
     try {
       localStorage.setItem('level.swiped', '1')
     } catch {
@@ -329,12 +443,12 @@ export function SwipeDeck({
     }
   }
 
-  const complete = () => {
-    if (leaving || !current) return
+  const leave = (item: TrainItem, fill: boolean) => {
+    setAsk(null)
     markSwiped()
     if (reducedMotion()) {
       setDx(0)
-      onDone(current)
+      onDone(item, fill)
       return
     }
     setLeaving(true)
@@ -343,9 +457,20 @@ export function SwipeDeck({
       setSnap(true)
       setLeaving(false)
       setDx(0)
-      onDone(current)
+      onDone(item, fill)
       requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)))
     }, 260)
+  }
+
+  /** Knappen, fliken eller svepet: vidare direkt, fråga bara om något set inte är markerat */
+  const complete = () => {
+    if (leaving || !current) return
+    if (logged.some((l) => !l)) {
+      setDx(0)
+      setAsk('unmarked')
+    } else {
+      leave(current, true)
+    }
   }
 
   const back = () => {
@@ -359,7 +484,7 @@ export function SwipeDeck({
   }
 
   const onPointerDown = (e: RPointerEvent) => {
-    if (leaving || e.button !== 0) return
+    if (preview || leaving || e.button !== 0) return
     drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, axis: null, t0: performance.now() }
   }
 
@@ -402,16 +527,30 @@ export function SwipeDeck({
     )
   }
 
+  /* Före start: nedtonad förhandsvisning – ingenting går att trycka på av misstag */
+  if (preview) {
+    return (
+      <div className="deck deck--preview" aria-label={`Första övningen: ${current.exercise.name}`}>
+        <p className="deck-preview-label">
+          Första övningen · {items.length} totalt
+        </p>
+        <div className="deck-card deck-card--preview" aria-hidden>
+          <ExerciseCard item={current} total={items.length} logged={[]} pb={null} interactive={false} onTapSet={() => {}} onEditSet={() => {}} onRemoveSet={() => {}} />
+        </div>
+      </div>
+    )
+  }
+
   const progress = Math.min(1, Math.max(0, -dx / 140))
   const dragging = drag.current?.axis === 'x'
+  const nextName = next ? next.exercise.name : 'avslutningen'
 
   return (
     <div className="deck">
-      {/* Nästa övning hänger över kortet, så du vet vart du ska innan du sveper */}
-      {showNext && (
+      {/* Nästa övning hänger över kortet, så du vet vart du ska innan du går vidare */}
       <div className="deck-next" aria-live="polite" key={next?.exercise.id ?? 'finale'}>
         <span className="label">Nästa</span>
-        <span className="deck-next-name">{next ? next.exercise.name : 'Finisher och avslut'}</span>
+        <span className="deck-next-name">{next ? next.exercise.name : 'Valfri avslutning'}</span>
         {next && (
           <span className="deck-next-meta num">
             {repLabel(next.slot)}
@@ -419,7 +558,6 @@ export function SwipeDeck({
           </span>
         )}
       </div>
-      )}
       <div className={remainingBehind > 0 ? 'deck-stack deck-stack--pile' : 'deck-stack'}>
         {/* Korthög: kanter från kommande kort syns under det översta */}
         {remainingBehind > 1 && <div className="deck-ghost" aria-hidden style={{ transform: `translateY(${34 - progress * 17}px) scale(${0.88 + progress * 0.05})` }} />}
@@ -441,14 +579,23 @@ export function SwipeDeck({
           <span className="deck-stamp" style={{ opacity: progress }} aria-hidden>
             Klar
           </span>
-          <span className="deck-grip" style={{ opacity: 1 - progress }} aria-hidden>
-            <CaretLeft size={18} weight="bold" />
-          </span>
+          {/* Fliken i kanten går också att trycka på – samma som knappen under kortet */}
+          <button
+            type="button"
+            className="deck-grip"
+            style={{ opacity: 1 - progress }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={complete}
+            aria-label={`Klar med ${current.exercise.name}, gå vidare`}
+            tabIndex={-1}
+          >
+            <CaretLeft size={18} weight="bold" aria-hidden />
+          </button>
           <ExerciseCard
             key={`${current.index}-${current.exercise.id}`}
             item={current}
             total={items.length}
-            logged={loggedFor(current)}
+            logged={logged}
             pb={pbFor(current)}
             interactive
             onTapSet={(i) => onTapSet(current, i)}
@@ -458,13 +605,34 @@ export function SwipeDeck({
         </div>
       </div>
       <div className="deck-actions">
-        <span className="small muted">{index === 0 ? 'Svep åt vänster när övningen är klar' : 'Svep vänster när du är klar · höger för att gå tillbaka'}</span>
-        {/* Ingen synlig knapp – man sveper. Dold knapp för skärmläsare och tangentbord. */}
-        <button type="button" className="sr-only" onClick={complete}>
-          Övningen klar, nästa
+        {/* Synlig knapp – svep är en genväg, inte enda vägen. Svettiga fingrar sveper dåligt. */}
+        <button type="button" className={allDone ? 'btn btn--primary btn--block deck-next-btn' : 'btn btn--secondary btn--block deck-next-btn'} onClick={complete}>
+          <span className="deck-next-btn-text">{allDone ? `Nästa: ${nextName}` : 'Klar med övningen'}</span>
+          <ArrowRight size={20} weight="bold" aria-hidden />
         </button>
+        <span className="small muted deck-swipe-hint">{index === 0 ? 'eller svep kortet åt vänster' : 'eller svep vänster · svep höger för att backa'}</span>
       </div>
       {hint && <SwipeTutorial onDone={markSwiped} />}
+      {ask && (
+        <DoneSheet
+          ask={ask}
+          item={current}
+          logged={logged}
+          nextName={nextName}
+          onFillAndNext={async () => {
+            await onFill(current)
+            leave(current, true)
+          }}
+          onFillAndEdit={async () => {
+            await onFill(current)
+            setAsk('edit')
+          }}
+          onSkip={() => leave(current, false)}
+          onNext={() => leave(current, true)}
+          onEditSet={(i, reps) => onEditSet(current, i, { reps })}
+          onClose={() => setAsk(null)}
+        />
+      )}
     </div>
   )
 }

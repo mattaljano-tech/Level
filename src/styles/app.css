@@ -2370,10 +2370,11 @@ a.row:active {
   background: var(--line);
 }
 
-.heat-1 { background: color-mix(in srgb, var(--text) 25%, var(--bg)); }
-.heat-2 { background: color-mix(in srgb, var(--text) 45%, var(--bg)); }
-.heat-3 { background: color-mix(in srgb, var(--text) 70%, var(--bg)); }
-.heat-4 { background: var(--text); }
+/* Data i accentfärg – samma signal som "gjort" på set-knapparna. Mer = starkare orange. */
+.heat-1 { background: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+.heat-2 { background: color-mix(in srgb, var(--accent) 55%, var(--bg)); }
+.heat-3 { background: color-mix(in srgb, var(--accent) 78%, var(--bg)); }
+.heat-4 { background: var(--accent); }
 
 .heat-muted {
   background: transparent;
@@ -3237,4 +3238,370 @@ a.row:active {
   font-size: var(--fs-xs);
   color: var(--text-2);
   word-break: break-word;
+}
+
+/* =====================================================================
+ * UX-granskning (gren ux-granskning)
+ * ===================================================================== */
+
+/* ---------- Fokusläge: menyn göms medan passet pågår (tillbaka vid paus) ---------- */
+
+[data-focus='1'] {
+  --nav-h: 0px;
+}
+
+[data-focus='1'] .nav {
+  display: none;
+}
+
+[data-focus='1'][data-nav='side'] .screen {
+  padding-left: calc(var(--sal) + var(--gutter));
+  padding-bottom: calc(var(--sab) + var(--s-6));
+}
+
+[data-focus='1'][data-nav='side'] .restbar {
+  left: 0;
+}
+
+[data-focus='1'] .restbar {
+  padding-bottom: calc(var(--s-3) + var(--sab));
+}
+
+/* ---------- Gå vidare: synlig knapp under kortet ---------- */
+
+.deck .deck-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+}
+
+.deck-next-btn {
+  justify-content: space-between;
+  min-height: 56px;
+  text-align: left;
+}
+
+.deck-next-btn-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-swipe-hint {
+  text-align: center;
+}
+
+/* Fliken i kanten är en riktig knapp, med större träffyta än den syns */
+.deck-grip {
+  pointer-events: auto;
+  width: 26px;
+  height: 64px;
+  margin-top: -32px;
+  cursor: pointer;
+}
+
+.deck-grip::before {
+  content: '';
+  position: absolute;
+  inset: -10px -4px -10px -18px;
+}
+
+/* ---------- Kortet: mål per set och redigerbar vikt ---------- */
+
+.setdot .setdot-sub {
+  color: var(--text-2);
+}
+
+.setdot--done .setdot-sub {
+  color: var(--on-accent);
+  opacity: 0.85;
+}
+
+.hero-kg--edit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.hero-pencil {
+  align-self: center;
+  margin-left: 6px;
+  color: var(--text-2);
+}
+
+/* ---------- Före start: nedtonad förhandsvisning ---------- */
+
+.deck-preview-label {
+  margin-top: var(--s-5);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.deck-card--preview {
+  margin-top: var(--s-2);
+  opacity: 0.55;
+  filter: saturate(0.6);
+  pointer-events: none;
+}
+
+.deck-card--preview .setdot {
+  min-height: 52px;
+}
+
+/* ---------- Frågan när övningen är klar (bottenark) ---------- */
+
+.sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 10, 12, 0.55);
+  animation: sheet-fade 180ms var(--ease-out);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  padding: var(--s-5) calc(var(--gutter) + var(--sar)) calc(var(--sab) + var(--s-4)) calc(var(--gutter) + var(--sal));
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 18px 18px 0 0;
+  animation: sheet-up 240ms var(--ease-out);
+}
+
+.sheet-kicker {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.sheet-title {
+  margin-top: 2px;
+  font-family: var(--font-num);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.sheet .btn {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 1.1875rem;
+}
+
+.sheet-sets {
+  margin-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.sheet-set {
+  display: grid;
+  grid-template-columns: 1fr auto 96px auto;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-set-name {
+  font-weight: 500;
+}
+
+.sheet-set-val {
+  font-size: 1.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sheet-close {
+  display: block;
+  margin: var(--s-2) auto 0;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-wrap,
+  .done-mark {
+    animation: none;
+  }
+}
+
+/* ---------- Klar-kortet ---------- */
+
+.done-highlights {
+  margin-top: var(--s-3);
+  padding: 0;
+  list-style: none;
+}
+
+.done-highlights li {
+  position: relative;
+  padding: 6px 0 6px 22px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.done-highlights li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 13px;
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
+}
+
+.done-lead {
+  margin-top: var(--s-2);
+  color: var(--text-2);
+}
+
+.done-mark {
+  animation: done-mark 900ms var(--ease-out) both;
+}
+
+@keyframes done-mark {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-6deg) scale(0.9);
+  }
+}
+
+.panel-pair--single {
+  grid-template-columns: 1fr;
+}
+
+.panel-pair--single > .panel + .panel,
+.panel-pair--single > .panel:first-child {
+  padding-left: 0;
+  padding-right: 0;
+  border-left: 0;
+}
+
+.sheet .wedit-step {
+  width: 52px;
+}
+
+/* Titel och Gym/Hemma får dela rad – annars hamnar väljaren under titeln i stället för att klippas */
+.today-head {
+  flex-wrap: wrap;
+}
+
+.today-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+/* ---------- Inställningar: Avancerat ---------- */
+
+.advanced-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: var(--text);
+}
+
+.advanced-body {
+  padding-top: var(--s-4);
+  animation: enter-up 220ms var(--ease-out);
+}
+
+/* ---------- Tryckytor: minst 44 px även för textlänkar ---------- */
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.more-btn {
+  min-height: var(--tap);
+}
+
+.panel-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+
+.pause-btn {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* ---------- Valt läge: samma signal överallt (accent), fylld orange bara för handlingar ---------- */
+
+.seg button[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* ---------- Mindre versaler: etiketter i vanlig skrift, versaler bara i sidrubriker och siffror ---------- */
+
+.label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.card-plain {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+/* Viktpanelen: rubrik och trendtext under varandra i stället för bredvid */
+.panel--below .panel-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.panel--below .panel-trend {
+  align-items: flex-start;
+  text-align: left;
 }

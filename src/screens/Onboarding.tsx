@@ -21,7 +21,8 @@ interface Draft {
   dbMin: number | null
   dbMax: number | null
   kettlebellKg: number | null
-  testMode: boolean
+  /** Visa listan med startvikter – annars används appens förslag rakt av */
+  ownWeights: boolean
   weights: Record<string, number | null>
 }
 
@@ -38,7 +39,7 @@ const EMPTY: Draft = {
   dbMin: null,
   dbMax: null,
   kettlebellKg: null,
-  testMode: false,
+  ownWeights: false,
   weights: {},
 }
 
@@ -105,9 +106,7 @@ export function Onboarding() {
   const finish = async () => {
     setSaving(true)
     const date = today()
-    const startWeights: Record<string, number> | null = d.testMode
-      ? null
-      : Object.fromEntries(Object.entries(d.weights).filter((e): e is [string, number] => e[1] != null && e[1] > 0))
+    const startWeights: Record<string, number> | null = Object.fromEntries(Object.entries(d.weights).filter((e): e is [string, number] => e[1] != null && e[1] > 0))
     const profile: Profile = {
       id: 'me',
       name: d.name.trim(),
@@ -165,7 +164,7 @@ export function Onboarding() {
               Behåll musklerna.
             </h1>
             <p className="ob-lead">
-              Fyra pass överkropp/underkropp, dubbel progression och vikten som 7-dagarssnitt. Det tar två minuter att komma igång. Allt sparas bara på din telefon.
+              Fyra korta styrkepass som turas om. Vikterna ökar i din takt, och vikten på vågen visas som ett snitt så att enstaka dagar inte stressar. Två minuter att komma igång – allt sparas bara på din telefon.
             </p>
           </div>
         )}
@@ -215,7 +214,7 @@ export function Onboarding() {
           <>
             <h1 className="ob-title">Hur mycket hinner du?</h1>
             <p className="ob-lead">
-              Välj hur många pass du tror att du hinner en vanlig vecka. Programmets fyra pass, A–D, roterar löpande – missar du ett tar du bara nästa på tur. Du kan ändra när som helst.
+              Välj hur många pass du tror att du hinner en vanlig vecka. Programmets fyra pass, A–D, turas om – missar du ett tar du bara nästa på tur. Du kan ändra när som helst.
             </p>
             <SessionsPicker value={d.sessionsPerWeek} onChange={(v) => set({ sessionsPerWeek: v })} />
             <div className="rows" style={{ marginTop: 'var(--s-5)' }}>
@@ -265,16 +264,18 @@ export function Onboarding() {
         {step === 'startvikter' && (
           <>
             <h1 className="ob-title">Startvikter</h1>
-            <p className="ob-lead">Förslagen är försiktiga och bygger på din vikt. Ändra till det du brukar köra för 8–10 reps.</p>
+            <p className="ob-lead">
+              Appen har valt försiktiga startvikter utifrån din kroppsvikt. Känns en vikt fel under passet trycker du bara på siffran och ändrar den – appen lär sig av det du lyfter.
+            </p>
             <div className="rows" style={{ marginBottom: 'var(--s-5)' }}>
               <CheckRow
-                label="Jag testar mig fram första passet"
-                sub="Appen frågar efter vikt vid varje övning och lär sig därifrån."
-                checked={d.testMode}
-                onChange={(on) => set({ testMode: on })}
+                label="Jag vet mina vikter – fyll i själv"
+                sub="Bara om du har tränat förut. Annars kan du hoppa över det här."
+                checked={d.ownWeights}
+                onChange={(on) => set({ ownWeights: on })}
               />
             </div>
-            {!d.testMode &&
+            {d.ownWeights &&
               PROGRAM.map((s) => {
                 const items = weighted.filter((ex) => s.slots.some((sl) => sl.exercise === ex.id))
                 if (!items.length) return null

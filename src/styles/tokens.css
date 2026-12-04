@@ -57,7 +57,7 @@
   --bg-raised: #18191c;
   --bg-press: #202125;
   --line: #26272b;
-  --line-strong: #393a3f;
+  --line-strong: #646570; /* minst 3:1 mot bakgrunden – fältkanter syns i gymljus */
 
   --text: #edebe7;
   --text-2: #a3a19c;
@@ -78,13 +78,13 @@
   --bg-raised: #fbfaf7;
   --bg-press: #e8e5df;
   --line: #dedad3;
-  --line-strong: #c6c1b8;
+  --line-strong: #8d877d; /* minst 3:1 mot bakgrunden */
 
   --text: #151515;
   --text-2: #5c5a56;
   --text-3: #6e6b66;
 
-  --accent: #e0521c;
+  --accent: #c94a17; /* vit text på knappar når 4,5:1 */
   --accent-text: #b93c0a;
   --on-accent: #ffffff;
   --accent-soft: rgba(224, 82, 28, 0.1);

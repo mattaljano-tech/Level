@@ -29,9 +29,20 @@ export interface TrainItem {
 
 export const isBodyweight = (ex: Exercise) => ex.load === 'kroppsvikt' || ex.load === 'band' || ex.load === 'kondition'
 
-function plannedReps(target: Target, slot: Slot, i: number) {
-  if (target.kind === 'increase' || target.kind === 'reduce' || target.kind === 'first') return slot.repMin
-  return target.lastReps[i] ?? slot.repMin
+/**
+ * Målet per set – det som loggas när man trycker på setet.
+ * - Ny vikt (första gången, ökning, sänkning, egen vikt): botten av intervallet.
+ * - Samma vikt: förra gångens lyft, plus ett lyft i det första set som inte nådde toppen.
+ *   Annars skulle ett tryck alltid logga samma siffra och vikten aldrig öka.
+ * - Låg dagsform och återhämtningsvecka: samma som förra gången, ingen press uppåt.
+ */
+function plannedRepsFor(target: Target, slot: Slot, sets: number): number[] {
+  const fresh = target.kind === 'increase' || target.kind === 'reduce' || target.kind === 'first' || target.kind === 'manual'
+  const reps = Array.from({ length: sets }, (_, i) => (fresh ? slot.repMin : Math.max(slot.repMin, Math.min(slot.repMax, target.lastReps[i] ?? slot.repMin))))
+  if (fresh || target.kind === 'lowform' || target.kind === 'deload') return reps
+  const i = reps.findIndex((r) => r < slot.repMax)
+  if (i >= 0) reps[i] += 1
+  return reps
 }
 
 export function buildItems(opts: {
@@ -51,6 +62,7 @@ export function buildItems(opts: {
     const target = computeTarget(exercise, raw, profile, sessionsFor(exercise.id, history), { lowForm, deload, override: overrides[exercise.id] })
     const bodyweight = isBodyweight(exercise)
     const kg = bodyweight ? 0 : (target.kg ?? target.lastKg ?? 0)
+    const reps = plannedRepsFor(target, raw, slot.sets)
     return {
       index,
       slot,
@@ -58,7 +70,7 @@ export function buildItems(opts: {
       target,
       step: stepFor(exercise, profile),
       warmups: warmupSets(exercise, target.kg, profile),
-      planned: Array.from({ length: slot.sets }, (_, i) => ({ kg, reps: plannedReps(target, raw, i) })),
+      planned: reps.map((r) => ({ kg, reps: r })),
       bodyweight,
     }
   })
@@ -111,15 +123,26 @@ export async function logSet(opts: {
   return null
 }
 
-/** När övningen sveps bort: set som inte bockats av loggas som planerat */
-export async function completeItem(opts: { workout: Workout; item: TrainItem; mine: SetLog[]; allSets: SetLog[]; profile: Profile; state: ActiveState }) {
-  const { workout, item, mine, allSets, profile, state } = opts
+/** Set som inte bockats av loggas som planerat – bara när användaren säger att de blev gjorda */
+export async function logMissing(opts: { workout: Workout; item: TrainItem; mine: SetLog[]; allSets: SetLog[]; profile: Profile }) {
+  const { workout, item, mine, allSets, profile } = opts
   let pb: PbResult | null = null
   for (let i = 0; i < item.slot.sets; i++) {
     if (mine.some((s) => s.slotIndex === item.index && s.setIndex === i && !s.warmup)) continue
     const r = await logSet({ workout, item, setIndex: i, values: item.planned[i], allSets, profile, startRest: false })
     pb = r ?? pb
   }
+  return pb
+}
+
+/**
+ * Övningen är klar: gå vidare till nästa.
+ * fill = true loggar set som inte bockats av. Hoppade man över dem loggas ingenting,
+ * så att statistik och personbästa bara bygger på det man faktiskt gjorde.
+ */
+export async function completeItem(opts: { workout: Workout; item: TrainItem; mine: SetLog[]; allSets: SetLog[]; profile: Profile; state: ActiveState; fill: boolean }) {
+  const { state, item, fill } = opts
+  const pb = fill ? await logMissing(opts) : null
   await patchActive({ current: Math.max(state.current, item.index + 1), rest: null })
   return pb
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BarChart, HeatGrid, LineChart } from '../components/analysis'
-import { Kpi, Row, Section, Segmented, formatNumber } from '../components/ui'
+import { Empty, Kpi, Row, Section, Segmented, formatNumber } from '../components/ui'
 import { EXERCISES } from '../data/exercises'
 import { PROGRAM } from '../data/program'
 import { MUSCLE_GROUPS } from '../data/types'
@@ -38,7 +38,10 @@ export function Analys() {
   const lightWeeks = (useLive(() => db.kv.get('lightWeeks'), [])?.value as string[] | undefined) ?? []
 
   // Periodens start: måndag för 4/12 veckor sedan, eller programstart
-  const from = period === 'allt' ? weekStart(profile.startDate < now ? profile.startDate : now) : weekStart(addDays(now, -7 * (period === '4v' ? 3 : 11)))
+  // …men aldrig före programstart: veckor innan man började ska inte räknas som missade
+  const programFrom = weekStart(profile.startDate < now ? profile.startDate : now)
+  const periodFrom = period === 'allt' ? programFrom : weekStart(addDays(now, -7 * (period === '4v' ? 3 : 11)))
+  const from = periodFrom < programFrom ? programFrom : periodFrom
   const weeks = useMemo(() => {
     const out: string[] = []
     for (let w = from; w <= now; w = addDays(w, 7)) out.push(w)
@@ -51,7 +54,8 @@ export function Analys() {
   const raw = weighins.filter((w) => w.date >= from && w.date <= now)
   const avgFirst = avg[0]?.avg
   const avgLast = avg[avg.length - 1]?.avg
-  const change = avgFirst != null && avgLast != null ? avgLast - avgFirst : null
+  // Förändring kräver minst en veckas snitt – annars visas ett streck i stället för 0,0
+  const change = avg.length >= 7 && avgFirst != null && avgLast != null ? avgLast - avgFirst : null
 
   /* Takt per vecka: snitt sista dagen i veckan jämfört med veckan innan (positivt = ned) */
   const allAvg = useMemo(() => rollingAverage(weighins, addDays(from, -7), now), [weighins, from, now])
@@ -150,12 +154,18 @@ export function Analys() {
       </div>
 
       <div className="kpis" style={{ marginTop: 'var(--s-3)' }}>
-        <Kpi label="Vikt" value={change == null ? '–' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${formatNumber(Math.abs(change), 1)}`} unit="kg" />
-        <Kpi label="Veckor" value={`${trainedWeeks}/${countedWeeks || weeks.length}`} />
+        <Kpi label="Förändring" value={change == null ? '–' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${formatNumber(Math.abs(change), 1)}`} unit={change == null ? undefined : 'kg'} />
+        <Kpi label="Veckor med pass" value={`${trainedWeeks}/${countedWeeks || weeks.length}`} />
         <Kpi label="Pass" value={String(doneW.filter((w) => w.date >= from).length)} />
       </div>
 
-      <Section title="Vikt – 7-dagarssnitt">
+      <Section title="Din vikt (snitt av 7 dagar)">
+        {raw.length < 3 ? (
+          <Empty title="Här växer din kurva fram">
+            <p className="small muted">Väg dig några morgnar till, så ritas linjen. En vägning i veckan räcker också – det blir bara en lugnare kurva.</p>
+          </Empty>
+        ) : (
+          <>
         <LineChart
           ariaLabel="Vikt, 7-dagarssnitt med enskilda vägningar"
           line={avg.map((p) => ({ x: daysBetween(from, p.date), y: p.avg, label: short(p.date) }))}
@@ -163,14 +173,22 @@ export function Analys() {
           unit="kg"
           xLabels={xLabels}
         />
-        <p className="small muted chart-note">Linjen är 7-dagarssnittet, prickarna enskilda vägningar.</p>
+        <p className="small muted chart-note">Linjen är snittet av 7 dagar, prickarna är enskilda vägningar.</p>
+          </>
+        )}
       </Section>
 
-      <Section title="Takt per vecka">
+      <Section title="Viktförändring per vecka">
+        {raw.length < 3 ? (
+          <p className="small muted">Staplarna dyker upp efter en veckas vägningar.</p>
+        ) : (
+          <>
         <BarChart ariaLabel="Viktnedgång per vecka" bars={rateBars} unit="kg ned" decimals={2} band={band} />
         <p className="small muted chart-note">
           Det skuggade bandet är lagom takt för dig, {formatNumber(band[0], 1)}–{formatNumber(band[1], 1)} kg i veckan.
         </p>
+          </>
+        )}
       </Section>
 
       {waistIn.length > 0 && (
@@ -179,9 +197,9 @@ export function Analys() {
         </Section>
       )}
 
-      <Section title="Styrka – uppskattat 1RM">
+      <Section title="Styrka – beräknat max för ett lyft">
         {exercisesWithData.length === 0 ? (
-          <p className="small muted">Kurvan dyker upp när du har loggat pass.</p>
+          <p className="small muted">Kurvan dyker upp efter ditt första pass. Den visar hur tungt du skulle orka ett enda lyft – så syns styrkan även när du kör flera lyft per set.</p>
         ) : (
           <>
             <div className="chips" role="group" aria-label="Välj övning" style={{ marginBottom: 'var(--s-3)' }}>
@@ -191,27 +209,32 @@ export function Analys() {
                 </button>
               ))}
             </div>
-            <LineChart ariaLabel={`Uppskattat 1RM, ${exId ? EXERCISES[exId]?.name : ''}`} line={strength.map((p) => ({ x: daysBetween(from, p.date), y: p.best, label: short(p.date) }))} unit="kg" xLabels={xLabels} height={160} />
+            {strength.length < 2 ? (
+              <p className="small muted">Kurvan ritas när du har gjort {exId ? EXERCISES[exId]?.name.toLowerCase() : 'övningen'} två gånger.</p>
+            ) : (
+            <LineChart ariaLabel={`Beräknat max, ${exId ? EXERCISES[exId]?.name : ''}`} line={strength.map((p) => ({ x: daysBetween(from, p.date), y: p.best, label: short(p.date) }))} unit="kg" xLabels={xLabels} height={160} />
+            )}
           </>
         )}
       </Section>
 
-      <Section title="Volym per muskelgrupp">
+      <Section title="Träning per muskelgrupp">
+        <p className="small muted chart-note" style={{ marginTop: 0, marginBottom: 'var(--s-2)' }}>Antal set per vecka – ju mörkare orange, desto fler.</p>
         <HeatGrid ariaLabel="Antal arbetsset per muskelgrupp och vecka" rows={volumeRows} colLabels={[`v${weekNo(from)}`, `v${weekNo(now)}`]} max={volMax} unit="set" />
       </Section>
 
       <Section title="Närvaro">
         <HeatGrid ariaLabel="Genomförda pass per vecka" rows={attendRows} colLabels={[`v${weekNo(from)}`, `v${weekNo(now)}`]} max={1} unit="pass" />
-        <p className="small muted chart-note">Ljusa rutor är lätta veckor. Programmet roterar, så tomma rutor är helt i sin ordning.</p>
+        <p className="small muted chart-note">Streckade rutor är lätta veckor. Passen turas om, så tomma rutor är helt i sin ordning.</p>
       </Section>
 
       <Section title="Kondition per vecka">
-        <BarChart ariaLabel="Konditionsminuter per vecka" bars={cardioBars} unit="min" />
+        <BarChart ariaLabel="Konditionsminuter per vecka" bars={cardioBars} unit="min" emptyText="Inget konditionspass loggat än. En rask promenad räknas också." />
       </Section>
 
       <Section title="Personbästa">
         {pbs.length === 0 ? (
-          <p className="small muted">Inga loggade pass än.</p>
+          <p className="small muted">Ditt första personbästa kommer redan andra gången du gör en övning.</p>
         ) : (
           <div className="rows">
             {pbs.map(([id, p]) => (
@@ -219,7 +242,7 @@ export function Analys() {
                 key={id}
                 href={href('ovningar', id)}
                 title={EXERCISES[id]?.name ?? id}
-                sub={`${short(p.date)} · 1RM ca ${formatNumber(p.e, 1)} kg`}
+                sub={`${short(p.date)} · motsvarar ca ${formatNumber(p.e, 1)} kg i ett enda lyft`}
                 end={<span className="row-num">{formatNumber(p.kg, p.kg % 1 ? 1 : 0)} kg × {p.reps}</span>}
               />
             ))}

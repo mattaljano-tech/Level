@@ -67,8 +67,8 @@ export function Stepper({
 export function RirPicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div className="rir">
-      <span className="label">RIR – reps kvar i tanken</span>
-      <div className="seg seg--block" role="radiogroup" aria-label="Reps kvar i tanken">
+      <span className="label">Hur många lyft till hade du orkat?</span>
+      <div className="seg seg--block" role="radiogroup" aria-label="Lyft kvar i tanken">
         {[0, 1, 2, 3, 4].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={value === n} className="num" onClick={() => onChange(value === n ? null : n)}>
             {n === 4 ? '4+' : n}
@@ -119,7 +119,7 @@ export function SetRow({
           <span className="setline-val num">
             {bodyweight ? '' : <>{kg(values.kg)} <span className="kpi-unit">kg</span> × </>}
             {values.reps}
-            {bodyweight && <span className="kpi-unit"> reps</span>}
+            {bodyweight && <span className="kpi-unit"> lyft</span>}
           </span>
           {values.rir != null && !warmup && <span className="setline-rir">RIR {values.rir}</span>}
         </button>
@@ -141,7 +141,7 @@ export function SetRow({
       </div>
       <div className={bodyweight ? 'setcard-grid setcard-grid--one' : 'setcard-grid'}>
         {!bodyweight && <Stepper label="Vikt" unit="kg" value={values.kg} step={step} onChange={(v) => onChange({ kg: v })} />}
-        <Stepper label="Reps" unit="st" value={values.reps} step={1} decimals={0} onChange={(v) => onChange({ reps: Math.round(v) })} />
+        <Stepper label="Lyft" unit="st" value={values.reps} step={1} decimals={0} onChange={(v) => onChange({ reps: Math.round(v) })} />
       </div>
       {!warmup && <RirPicker value={values.rir} onChange={(v) => onChange({ rir: v })} />}
       <button type="button" className="btn btn--primary btn--block setcard-done" onClick={onToggle}>
