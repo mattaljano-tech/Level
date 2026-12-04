@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
 import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
 import { Kpi, Section, Segmented, formatNumber } from '../components/ui'
+import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
 import type { Place } from '../data/types'
@@ -359,6 +360,8 @@ export function Hem() {
       <Section title="Kost">
         <ProteinCheck date={now} daily={daily} range={proteinRange(profile.goalWeightKg)} />
       </Section>
+
+      <SpotifyMini />
 
       {active?.rest && <div style={{ height: 96 }} aria-hidden />}
       <RestBar

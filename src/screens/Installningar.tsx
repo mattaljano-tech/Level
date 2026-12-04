@@ -6,6 +6,7 @@ import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
 import { db, type Profile } from '../db/db'
 import { backupFileName, deleteAll, exportAll, importAll } from '../db/backup'
 import { SessionsPicker } from '../components/SessionsPicker'
+import { SpotifySettings } from '../components/spotify'
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { useSettings, type NavPlacement, type ThemePref } from '../settings'
@@ -125,6 +126,10 @@ export function Installningar() {
           />
           <p className="field-hint">Sidorail passar bra om du håller telefonen i vänster hand.</p>
         </div>
+      </Section>
+
+      <Section title="Spotify">
+        <SpotifySettings />
       </Section>
 
       <DataSection />

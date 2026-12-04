@@ -2410,3 +2410,77 @@ a.row:active {
   background: var(--bg-raised);
   font-size: 1rem;
 }
+
+/* ---------- Spotify ---------- */
+
+.spotify {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.spotify-art {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.spotify-art--empty {
+  display: grid;
+  place-items: center;
+  background: var(--bg-raised);
+  color: var(--text-3);
+}
+
+.spotify-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.spotify-title,
+.spotify-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.spotify-artist {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.spotify-ctrl {
+  display: flex;
+}
+
+.spotify-ctrl button {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--text-2);
+}
+
+.spotify-ctrl button:active {
+  color: var(--text);
+}
+
+.redirect-uri {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
