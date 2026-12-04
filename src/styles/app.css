@@ -1379,3 +1379,68 @@ a.row:active {
   font-weight: 500;
   color: var(--text-2);
 }
+
+/* ---------- Ändra vikt på kortet ---------- */
+
+.today-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-height: var(--tap);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.today-edit {
+  margin-left: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wedit {
+  margin-top: var(--s-3);
+  touch-action: manipulation;
+}
+
+.wedit-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  gap: var(--s-2);
+}
+
+.wedit-step {
+  min-height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-num);
+  font-size: var(--num-sm);
+  font-weight: 600;
+}
+
+.wedit-step:active {
+  background: var(--bg-press);
+}
+
+.wedit-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wedit-field .input--num {
+  text-align: center;
+  padding: 0 40px;
+}
+
+.wedit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}

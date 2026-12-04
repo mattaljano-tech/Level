@@ -8,7 +8,7 @@ import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { addDays, daysBetween, today } from '../logic/dates'
 import { isDeloadWeek, nextSession, programPosition, resolveSlot } from '../logic/program'
-import { computeTarget, isLowForm, proteinRange, sessionsFor } from '../logic/progression'
+import { computeTarget, isLowForm, proteinRange, sessionsFor, stepFor, type Overrides } from '../logic/progression'
 import { rollingAverage, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
 import { useProfile } from '../profile'
 
@@ -60,13 +60,20 @@ export function Hem() {
   const deckDone = deckState?.session === session.id ? deckState.done : 0
   const setDeckDone = (n: number) => db.kv.put({ key: deckKey, value: { session: session.id, done: n } })
 
+  const overrides = (useLive(() => db.kv.get('weightOverrides'), [])?.value as Overrides | undefined) ?? {}
+
   /* Dagens övningar */
   const formDone = daily?.sleep != null && daily?.energy != null
   const lowForm = isLowForm(daily)
   const items = session.slots.map((slot) => {
     const exercise = resolveSlot(slot, place, profile.equipment)
     const s = deload ? { ...slot, sets: Math.ceil(slot.sets / 2) } : slot
-    return { slot: s, exercise, target: computeTarget(exercise, slot, profile, sessionsFor(exercise.id, sets), { lowForm, deload }) }
+    return {
+      slot: s,
+      exercise,
+      step: stepFor(exercise, profile),
+      target: computeTarget(exercise, slot, profile, sessionsFor(exercise.id, sets), { lowForm, deload, override: overrides[exercise.id] }),
+    }
   })
 
   return (

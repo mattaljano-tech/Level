@@ -3,6 +3,9 @@ import { MediaPlaceholder, Row, Section, formatNumber } from '../components/ui'
 import { EXERCISES } from '../data/exercises'
 import { EQUIPMENT_LABEL } from '../data/types'
 import { canDoAtHome, repLabel, usageOf } from '../logic/program'
+import { db } from '../db/db'
+import { useLive } from '../hooks/useLive'
+import type { Overrides } from '../logic/progression'
 import { useProfile } from '../profile'
 import { href } from '../router'
 
@@ -11,6 +14,7 @@ const ROLE_LABEL = { gym: 'Gym', byte: 'Byte', hemma: 'Hemma' }
 export function OvningDetalj({ id }: { id: string }) {
   const profile = useProfile()
   const ex = EXERCISES[id]
+  const overrides = (useLive(() => db.kv.get('weightOverrides'), [])?.value as Overrides | undefined) ?? {}
 
   if (!ex) {
     return (
@@ -24,6 +28,7 @@ export function OvningDetalj({ id }: { id: string }) {
   }
 
   const uses = usageOf(ex.id)
+  const own = overrides[ex.id]?.kg
   const start = profile.startWeights?.[ex.id]
   const homeNote =
     ex.home === null
@@ -42,7 +47,11 @@ export function OvningDetalj({ id }: { id: string }) {
       <div className="ex-meta">
         <span>{ex.primary.join(', ')}</span>
         <span>{homeNote}</span>
-        {start != null && <span>Startvikt {formatNumber(start, start % 1 ? 1 : 0)} kg</span>}
+        {own != null ? (
+          <span>Din vikt {formatNumber(own, own % 1 ? 1 : 0)} kg</span>
+        ) : (
+          start != null && <span>Startvikt {formatNumber(start, start % 1 ? 1 : 0)} kg</span>
+        )}
       </div>
 
       <div style={{ marginTop: 'var(--s-4)' }}>

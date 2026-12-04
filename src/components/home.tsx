@@ -1,10 +1,10 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import type { Exercise, Slot } from '../data/types'
 import { db, type Daily } from '../db/db'
-import type { Target } from '../logic/progression'
+import type { Overrides, Target } from '../logic/progression'
 import { repLabel } from '../logic/program'
 import { href } from '../router'
-import { CheckRow } from './form'
+import { CheckRow, parseNum } from './form'
 import { MediaPlaceholder, formatNumber } from './ui'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
@@ -13,10 +13,74 @@ export interface CarouselItem {
   slot: Slot
   exercise: Exercise
   target: Target
+  /** Viktsteg för − / + */
+  step: number
+}
+
+/** Sparar en egen vikt för övningen. null = återgå till appens förslag. */
+export async function setWeightOverride(exerciseId: string, kgValue: number | null) {
+  const cur = ((await db.kv.get('weightOverrides'))?.value as Overrides | undefined) ?? {}
+  const next = { ...cur }
+  if (kgValue == null) delete next[exerciseId]
+  else next[exerciseId] = { kg: kgValue, at: Date.now() }
+  await db.kv.put({ key: 'weightOverrides', value: next })
+}
+
+/** − / + och sifferfält för dagens vikt direkt på kortet */
+function WeightEditor({ exerciseId, value, step, manual, onClose }: { exerciseId: string; value: number; step: number; manual: boolean; onClose: () => void }) {
+  const [v, setV] = useState(value)
+  const [text, setText] = useState(kg(value))
+  const set = (n: number) => {
+    const r = Math.max(0, Math.round(n * 100) / 100)
+    setV(r)
+    setText(kg(r))
+  }
+  return (
+    <div className="wedit" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="wedit-row">
+        <button type="button" className="wedit-step" aria-label={`Minska ${kg(step)} kg`} onClick={() => set(v - step)}>
+          −
+        </button>
+        <label className="wedit-field">
+          <span className="sr-only">Vikt idag</span>
+          <input
+            className="input input--num num"
+            inputMode="decimal"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              const n = parseNum(e.target.value)
+              if (n != null) setV(n)
+            }}
+          />
+          <span className="num-input-unit">kg</span>
+        </label>
+        <button type="button" className="wedit-step" aria-label={`Öka ${kg(step)} kg`} onClick={() => set(v + step)}>
+          +
+        </button>
+      </div>
+      <div className="wedit-actions">
+        {manual ? (
+          <button type="button" className="link-btn" onClick={() => setWeightOverride(exerciseId, null).then(onClose)}>
+            Använd appens förslag
+          </button>
+        ) : (
+          <button type="button" className="link-btn" onClick={onClose}>
+            Avbryt
+          </button>
+        )}
+        <button type="button" className="btn btn--primary deck-done-btn" onClick={() => setWeightOverride(exerciseId, v).then(onClose)}>
+          Spara
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /** Innehållet i ett övningskort */
-function ExerciseCard({ slot, exercise, target, index, total }: CarouselItem & { index: number; total: number }) {
+function ExerciseCard({ slot, exercise, target, step, index, total, interactive = false }: CarouselItem & { index: number; total: number; interactive?: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const editable = interactive && target.kg != null && exercise.load !== 'kroppsvikt'
   return (
     <>
       <div className="deck-media">
@@ -51,7 +115,12 @@ function ExerciseCard({ slot, exercise, target, index, total }: CarouselItem & {
           <div>
             <dt className="label">Idag</dt>
             <dd className={target.kind === 'increase' ? 'num carousel-today carousel-today--up' : 'num carousel-today'}>
-              {target.kg != null ? (
+              {editable ? (
+                <button type="button" className="today-btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
+                  {kg(target.kg!)} <span className="kpi-unit">kg</span>
+                  <span className="today-edit">Ändra</span>
+                </button>
+              ) : target.kg != null ? (
                 <>
                   {kg(target.kg)} <span className="kpi-unit">kg</span>
                 </>
@@ -63,7 +132,11 @@ function ExerciseCard({ slot, exercise, target, index, total }: CarouselItem & {
             </dd>
           </div>
         </dl>
-        <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
+        {editing && target.kg != null ? (
+          <WeightEditor exerciseId={exercise.id} value={target.kg} step={step} manual={target.kind === 'manual'} onClose={() => setEditing(false)} />
+        ) : (
+          <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
+        )}
       </div>
     </>
   )
@@ -167,7 +240,7 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
           <span className="deck-stamp" style={{ opacity: progress }} aria-hidden>
             Klar
           </span>
-          <ExerciseCard {...current} index={done} total={items.length} />
+          <ExerciseCard key={current.exercise.id} {...current} index={done} total={items.length} interactive />
         </div>
       </div>
       <div className="deck-actions">

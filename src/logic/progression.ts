@@ -10,7 +10,15 @@ import { roundTo } from './program'
  * - Deload → samma vikt, halva antalet set.
  */
 
-export type TargetKind = 'first' | 'increase' | 'hold' | 'reduce' | 'lowform' | 'deload' | 'bodyweight'
+export type TargetKind = 'first' | 'increase' | 'hold' | 'reduce' | 'lowform' | 'deload' | 'bodyweight' | 'manual'
+
+/** Vikt som användaren har satt själv. Gäller tills ett nyare pass med övningen loggats. */
+export interface WeightOverride {
+  kg: number
+  at: number
+}
+
+export type Overrides = Record<string, WeightOverride>
 
 export interface Target {
   kind: TargetKind
@@ -49,11 +57,23 @@ export function stepFor(ex: Exercise, profile: Profile): number {
 
 const kgText = (n: number) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n))
 
-export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, history: SetLog[][], opts: { lowForm: boolean; deload: boolean }): Target {
+export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, history: SetLog[][], opts: { lowForm: boolean; deload: boolean; override?: WeightOverride }): Target {
   const last = history[0]
   const lastKg = last ? Math.max(...last.map((s) => s.kg)) : null
   const lastReps = last ? last.map((s) => s.reps) : []
   const bodyweight = ex.load === 'kroppsvikt' || ex.load === 'band' || ex.load === 'kondition'
+
+  const o = opts.override
+  if (o && !bodyweight && (!last || o.at > last[last.length - 1].doneAt)) {
+    return {
+      kind: 'manual',
+      kg: o.kg,
+      lastKg,
+      lastReps,
+      repsToIncrease: null,
+      message: 'Du har satt vikten själv. Appen räknar vidare från det du lyfter.',
+    }
+  }
 
   if (!last) {
     const start = profile.startWeights?.[ex.id] ?? null
