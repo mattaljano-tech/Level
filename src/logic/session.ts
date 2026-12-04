@@ -105,7 +105,7 @@ export function summarize(workout: Workout, allSets: SetLog[]): Summary {
     if (top && e1rm(top.kg, top.reps) > prior + 0.01) pbs.push({ exerciseId: exId, kg: top.kg, reps: top.reps, e1rm: e1rm(top.kg, top.reps) })
   }
   return {
-    minutes: Math.max(1, Math.round((end - workout.startedAt) / 60000)),
+    minutes: Math.max(1, Math.round((end - workout.startedAt - (workout.pausedMs ?? 0)) / 60000)),
     volume: mine.reduce((v, s) => v + s.kg * s.reps, 0),
     workSets: mine.length,
     exercises: new Set(mine.map((s) => s.exerciseId)).size,

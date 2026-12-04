@@ -45,6 +45,8 @@ export interface Workout {
   deload: boolean
   sleep: number | null
   energy: number | null
+  /** Pausad tid i ms, räknas inte in i passets längd */
+  pausedMs?: number
 }
 
 export interface SetLog {

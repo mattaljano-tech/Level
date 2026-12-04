@@ -10,7 +10,7 @@ import { db, type Profile, type SetLog, type Workout } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { useNow } from '../hooks/useNow'
 import { useWakeLock } from '../hooks/useWakeLock'
-import { ACTIVE_KEY, discardWorkout, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
+import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
 import { parseDate, today } from '../logic/dates'
 import { isDeloadWeek, nextSession, programPosition, repLabel, resolveFinisher, resolveSlot, swapOptions } from '../logic/program'
 import { computeTarget, isLowForm, sessionsFor, stepFor, type Overrides, type Target } from '../logic/progression'
@@ -196,7 +196,7 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
         </div>
         <div className="active-clock">
           <span className="label">Tid</span>
-          <span className="num">{formatClock(now - workout.startedAt)}</span>
+          <span className="num">{formatClock(elapsedMs(workout.startedAt, state, now))}</span>
         </div>
       </div>
 
