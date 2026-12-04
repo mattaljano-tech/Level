@@ -27,7 +27,7 @@ jobs:
 
       # Använder lockfilen när den finns, annars en vanlig installation
       - name: Installera beroenden
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: if [ -f package-lock.json ]; then npm ci; else npm install || (sleep 10 && npm install); fi
 
       - name: Typkontroll
         run: npm run typecheck
