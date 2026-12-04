@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
-import { FormCheck, ProteinCheck, SwipeDeck } from '../components/home'
+import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
 import { Kpi, Section, Segmented, formatNumber } from '../components/ui'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
@@ -10,12 +10,12 @@ import { db, type Workout } from '../db/db'
 import { useNow } from '../hooks/useNow'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useLive } from '../hooks/useLive'
-import { addDays, daysBetween, today } from '../logic/dates'
+import { addDays, daysBetween, today, weekStart } from '../logic/dates'
 import { isDeloadWeek, nextSession, programPosition, resolveFinisher } from '../logic/program'
 import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
 import { formatClock, summarize } from '../logic/session'
 import { buildItems, completeItem, logSet, type PbResult, type TrainItem } from '../logic/training'
-import { rollingAverage, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
+import { rollingAverage, tooFastTwoWeeks, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
 import { ACTIVE_KEY, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href } from '../router'
@@ -48,6 +48,16 @@ export function Hem() {
   const rawInWindow = weighins.filter((w) => w.date >= from)
   const trend = rate == null ? null : rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : 'flat'
   const TrendIcon = trend === 'down' ? ArrowDownRight : trend === 'up' ? ArrowUpRight : ArrowRight
+
+  const tooFast = tooFastTwoWeeks(series)
+  const todayWeigh = weighins.find((w) => w.date === now)
+  const lastWeigh = [...weighins].sort((a, b) => b.date.localeCompare(a.date))[0]
+
+  /* Kondition denna vecka */
+  const cardio = useLive(() => db.cardio.toArray(), []) ?? []
+  const weekStartDate = weekStart(now)
+  const cardioWeek = cardio.filter((c) => c.date >= weekStartDate)
+  const cardioMin = cardioWeek.reduce((m, c) => m + c.minutes, 0)
 
   /* Veckor */
   const weeks = useMemo(() => weeklyCounts(workouts, now, STREAK_WEEKS), [workouts, now])
@@ -170,6 +180,15 @@ export function Hem() {
           dots={rawInWindow.map((w) => ({ x: daysBetween(from, w.date), y: w.kg }))}
         />
         <GoalTrack start={profile.startWeightKg} goal={profile.goalWeightKg} current={avgNow} />
+        {tooFast && (
+          <p className="notice" style={{ marginTop: 'var(--s-3)' }}>
+            Du har gått ned mer än 1 % i veckan två veckor i rad. Det ökar risken att tappa muskler – ät gärna lite mer, särskilt protein. Lagom takt för dig är {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)} kg i veckan.
+          </p>
+        )}
+        <WeighIn key={todayWeigh?.kg ?? 'none'} date={now} todayKg={todayWeigh?.kg ?? null} lastKg={lastWeigh?.kg ?? null} />
+        <a className="link-btn panel-link" href={href('hem', 'kropp')}>
+          Vikt och kropp – energi, midjemått och bilder
+        </a>
       </div>
 
       {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
@@ -321,6 +340,21 @@ export function Hem() {
           </div>
         </Section>
       )}
+
+      <Section title="Utöver styrkan">
+        <a className="row" href={href('pass', 'kondition')}>
+          <span className="row-main">
+            <span className="row-title">Kondition den här veckan</span>
+            <span className="row-sub" style={{ display: 'block' }}>
+              {cardioWeek.length === 0 ? '2–3 lugna pass à 30–45 min, gärna ett intervallpass' : `${cardioWeek.length} pass · lugnt tempo, prata i hela meningar`}
+            </span>
+          </span>
+          <span className="row-end">
+            <span className="row-num">{cardioMin} min</span>
+            <span className="link-btn">Logga</span>
+          </span>
+        </a>
+      </Section>
 
       <Section title="Kost">
         <ProteinCheck date={now} daily={daily} range={proteinRange(profile.goalWeightKg)} />

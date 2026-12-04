@@ -66,3 +66,19 @@ export function weekStreak(weeks: WeekCount[], lightWeeks: string[] = []): numbe
   }
   return streak
 }
+
+/**
+ * Snabbare än 1 % av kroppsvikten per vecka två veckor i rad?
+ * Jämför snittet i dag med för 7 och 14 dagar sedan.
+ */
+export function tooFastTwoWeeks(series: AvgPoint[]): boolean {
+  if (series.length < 2) return false
+  const last = series[series.length - 1]
+  const at = (days: number) => [...series].reverse().find((p) => p.date <= addDays(last.date, -days))
+  const w1 = at(7)
+  const w2 = at(14)
+  if (!w1 || !w2) return false
+  const loss1 = w1.avg - last.avg
+  const loss2 = w2.avg - w1.avg
+  return loss1 > w1.avg * 0.01 && loss2 > w2.avg * 0.01
+}
