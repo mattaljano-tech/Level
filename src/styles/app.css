@@ -3207,3 +3207,19 @@ a.row:active {
 .today-section--focus .deck {
   margin-top: var(--s-3);
 }
+
+.crash {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--sat) + var(--s-6)) var(--gutter) var(--s-6);
+}
+
+.crash-msg {
+  margin-top: var(--s-4);
+  padding: var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  color: var(--text-2);
+}

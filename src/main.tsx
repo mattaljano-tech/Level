@@ -14,6 +14,7 @@ import './styles/base.css'
 import './styles/app.css'
 
 import { App } from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { SettingsProvider } from './settings'
 import { handleRedirect } from './logic/spotify'
 
@@ -25,9 +26,11 @@ handleRedirect()
   .finally(() => {
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
-        <SettingsProvider>
-          <App />
-        </SettingsProvider>
+        <ErrorBoundary>
+          <SettingsProvider>
+            <App />
+          </SettingsProvider>
+        </ErrorBoundary>
       </StrictMode>,
     )
   })
