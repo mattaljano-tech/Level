@@ -1,7 +1,7 @@
 {
   "name": "level",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "description": "LEVEL – styrketräning för viktnedgång. PWA, all data lokalt.",
   "scripts": {
@@ -24,6 +24,7 @@
     "@vitejs/plugin-react": "^4.4.1",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
-    "vite-plugin-pwa": "^1.0.0"
+    "vite-plugin-pwa": "^1.0.0",
+    "workbox-window": "^7.3.0"
   }
 }

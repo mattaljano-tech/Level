@@ -1,4 +1,6 @@
+import { Intro } from './components/Intro'
 import { Nav } from './components/Nav'
+import { UpdateToast } from './components/UpdateToast'
 import { db } from './db/db'
 import { useLive } from './hooks/useLive'
 import { ProfileProvider } from './profile'
@@ -35,22 +37,22 @@ export function App() {
   // undefined = laddar, null = ingen profil ännu
   const profile = useLive(() => db.profile.get('me').then((p) => p ?? null))
 
-  if (profile === undefined) return <div className="status-band" aria-hidden />
-  if (profile === null)
-    return (
-      <>
-        <div className="status-band" aria-hidden />
-        <Onboarding />
-      </>
-    )
-
+  // Öppningsanimationen ligger utanför grenarna så den inte startas om när profilen laddats
   return (
-    <ProfileProvider profile={profile}>
+    <>
+      <Intro />
+      <UpdateToast />
       <div className="status-band" aria-hidden />
-      <main className="screen">
-        <Screen />
-      </main>
-      <Nav active={tab} />
-    </ProfileProvider>
+      {profile === undefined ? null : profile === null ? (
+        <Onboarding />
+      ) : (
+        <ProfileProvider profile={profile}>
+          <main className="screen">
+            <Screen />
+          </main>
+          <Nav active={tab} />
+        </ProfileProvider>
+      )}
+    </>
   )
 }

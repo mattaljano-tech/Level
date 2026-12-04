@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CaretRight, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
 import { CheckRow, NumberInput, TextInput } from '../components/form'
-import { Row, Section, Segmented } from '../components/ui'
+import { Row, Section, Segmented, Wordmark } from '../components/ui'
 import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
 import { db, type Profile } from '../db/db'
 import { backupFileName, deleteAll, exportAll, importAll } from '../db/backup'
@@ -138,6 +138,10 @@ export function Installningar() {
         <div className="rows">
           <Row title="Designsystem" sub="Färger, typografi och komponenter" href={href('installningar', 'design')} end={<CaretRight size={18} aria-hidden />} />
           <Row title="Version" end={<span className="num">{__APP_VERSION__}</span>} />
+        </div>
+        <div className="about">
+          <Wordmark size={40} />
+          <span className="about-slogan">UP</span>
         </div>
       </Section>
     </>

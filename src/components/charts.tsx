@@ -52,7 +52,7 @@ export function Sparkline({
     <div className="spark-wrap" style={{ height: H }}>
       <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
         <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} className="spark-base" vectorEffect="non-scaling-stroke" />
-        {line.length > 1 && <path d={path} className="spark-line" vectorEffect="non-scaling-stroke" />}
+        {line.length > 1 && <path d={path} className="spark-line" vectorEffect="non-scaling-stroke" pathLength={1} />}
       </svg>
       {/* Punkter som HTML så de förblir runda trots utsträckt SVG */}
       {dots.map((p, i) => (
@@ -93,7 +93,7 @@ export function WeekBlocks({ done, goal }: { done: number; goal: number }) {
   return (
     <div className={done >= goal ? 'blocks blocks--met' : 'blocks'} role="img" aria-label={`${done} pass denna vecka`}>
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={i < done ? 'block block--on' : 'block'} />
+        <span key={i} className={i < done ? 'block block--on' : 'block'} style={{ ['--j' as string]: i }} />
       ))}
     </div>
   )
@@ -112,7 +112,7 @@ export function WeekColumns({ weeks, goal, light = [] }: { weeks: { start: strin
         const cls = ['col', w.count > 0 && 'col--on', w.count >= goal && 'col--met', isLight && 'col--light'].filter(Boolean).join(' ')
         return (
           <span key={w.start} className="col-slot">
-            <span className={cls} style={{ height: `${Math.max(h, 0.06) * 100}%` }} />
+            <span className={cls} style={{ height: `${Math.max(h, 0.06) * 100}%`, ['--j' as string]: weeks.indexOf(w) }} />
           </span>
         )
       })}

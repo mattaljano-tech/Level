@@ -35,6 +35,15 @@ jobs:
       - name: Bygg
         run: npm run build
 
+      # Alla lokala sökvägar i index.html ska börja med /Level/ (GitHub Pages)
+      - name: Kontrollera sökvägar
+        run: |
+          grep -oE '(href|src)="/[^"]*"' dist/index.html | sort -u
+          if grep -oE '(href|src)="/[^"]*"' dist/index.html | grep -v '"/Level/'; then
+            echo "Sökvägar utan /Level/ hittades"; exit 1
+          fi
+          test -f dist/manifest.webmanifest && test -f dist/sw.js
+
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
