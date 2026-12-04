@@ -7,6 +7,8 @@ import { Analys } from './screens/Analys'
 import { Designsystem } from './screens/Designsystem'
 import { Hem } from './screens/Hem'
 import { Installningar } from './screens/Installningar'
+import { Kondition } from './screens/Kondition'
+import { Kropp } from './screens/Kropp'
 import { Onboarding } from './screens/Onboarding'
 import { OvningDetalj } from './screens/OvningDetalj'
 import { Ovningar } from './screens/Ovningar'
@@ -16,7 +18,7 @@ function Screen() {
   const { tab, sub } = useRoute()
   switch (tab) {
     case 'pass':
-      return <Pass />
+      return sub === 'kondition' ? <Kondition /> : <Pass />
     case 'ovningar':
       return sub ? <OvningDetalj id={sub} /> : <Ovningar />
     case 'analys':
@@ -24,7 +26,7 @@ function Screen() {
     case 'installningar':
       return sub === 'design' ? <Designsystem /> : <Installningar />
     default:
-      return <Hem />
+      return sub === 'kropp' ? <Kropp /> : <Hem />
   }
 }
 

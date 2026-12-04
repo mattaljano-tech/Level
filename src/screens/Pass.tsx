@@ -105,6 +105,12 @@ function ReadyView({ workouts }: { workouts: Workout[] }) {
         </p>
       )}
 
+      <Section title="Kondition">
+        <div className="rows">
+          <Row title="Logga konditionspass" sub="Gång, cykel, promenad eller intervaller" href={href('pass', 'kondition')} end={<CaretRight size={18} aria-hidden />} />
+        </div>
+      </Section>
+
       <Section title="Senaste passen">
         {recent.length === 0 ? (
           <p className="small muted">Inga pass loggade än.</p>

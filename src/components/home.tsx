@@ -428,6 +428,89 @@ export function SwipeDeck({
   )
 }
 
+/* ---------- Vägning ---------- */
+
+/** Väg in dig direkt på startsidan: förifyllt med senaste vikten, steg om 0,1 kg */
+export function WeighIn({ date, todayKg, lastKg }: { date: string; todayKg: number | null; lastKg: number | null }) {
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState(todayKg ?? lastKg ?? 80)
+  const [text, setText] = useState(kg1(v))
+  const set = (n: number) => {
+    const r = Math.max(30, Math.round(n * 10) / 10)
+    setV(r)
+    setText(kg1(r))
+  }
+  if (!open) {
+    return (
+      <div className="weighin">
+        <span className="small muted">
+          {todayKg != null ? (
+            <>
+              Vägd idag <strong className="num">{kg1(todayKg)} kg</strong>
+            </>
+          ) : (
+            'Ingen vägning idag – helt okej, snittet klarar sig.'
+          )}
+        </span>
+        <button
+          type="button"
+          className="btn btn--secondary deck-done-btn"
+          onClick={() => {
+            set(todayKg ?? lastKg ?? 80)
+            setOpen(true)
+          }}
+        >
+          {todayKg != null ? 'Ändra' : 'Väg dig'}
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="wedit">
+      <div className="wedit-row">
+        <button type="button" className="wedit-step" aria-label="Minska 0,1 kg" onClick={() => set(v - 0.1)}>
+          −
+        </button>
+        <label className="wedit-field">
+          <span className="sr-only">Vikt idag</span>
+          <input
+            className="input input--num num"
+            inputMode="decimal"
+            value={text}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => {
+              setText(e.target.value)
+              const n = parseNum(e.target.value)
+              if (n != null) setV(n)
+            }}
+          />
+          <span className="num-input-unit">kg</span>
+        </label>
+        <button type="button" className="wedit-step" aria-label="Öka 0,1 kg" onClick={() => set(v + 0.1)}>
+          +
+        </button>
+      </div>
+      <div className="wedit-actions">
+        <button type="button" className="link-btn" onClick={() => setOpen(false)}>
+          Avbryt
+        </button>
+        <button
+          type="button"
+          className="btn btn--primary deck-done-btn"
+          onClick={async () => {
+            if (v >= 30 && v <= 300) await db.weighins.put({ date, kg: Math.round(v * 10) / 10 })
+            setOpen(false)
+          }}
+        >
+          Spara
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const kg1 = (n: number) => formatNumber(n, 1)
+
 /* ---------- Dagsform ---------- */
 
 function Rating({ label, value, onChange, low, high }: { label: string; value: number | undefined; onChange: (v: number) => void; low: string; high: string }) {
