@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Pause, Play } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
 import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
 import { CountUp, Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
@@ -17,7 +17,7 @@ import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
 import { formatClock, summarize } from '../logic/session'
 import { buildItems, completeItem, logSet, type PbResult, type TrainItem } from '../logic/training'
 import { rollingAverage, tooFastTwoWeeks, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
-import { ACTIVE_KEY, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
+import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, pauseWorkout, resumeWorkout, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href } from '../router'
 
@@ -93,6 +93,7 @@ export function Hem() {
   const activeW = active ? workouts.find((w) => w.id === active.workoutId) : undefined
   const endedToday = workouts.filter((w) => w.endedAt && w.date === now).sort((a, b) => b.endedAt! - a.endedAt!)[0]
   const [another, setAnother] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [pbs, setPbs] = useState<Record<string, PbResult>>({})
   const clockNow = useNow(1000, !!activeW)
   useWakeLock(!!activeW)
@@ -249,14 +250,59 @@ export function Hem() {
             </div>
 
             {activeW ? (
-              <div className="today-status">
-                <span>
-                  <span className="label">Pågår</span> <span className="num">{formatClock(clockNow - activeW.startedAt)}</span>
-                </span>
-                <a className="link-btn" href={href('pass')}>
-                  Detaljer
-                </a>
-              </div>
+              <>
+                <div className={active?.pausedAt ? 'today-status today-status--paused' : 'today-status'}>
+                  <button
+                    type="button"
+                    className="pause-btn"
+                    aria-label={active?.pausedAt ? 'Fortsätt passet' : 'Pausa passet'}
+                    aria-expanded={!!active?.pausedAt}
+                    onClick={() => (active?.pausedAt ? resumeWorkout() : pauseWorkout())}
+                  >
+                    {active?.pausedAt ? <Play size={16} weight="fill" aria-hidden /> : <Pause size={16} weight="fill" aria-hidden />}
+                  </button>
+                  <span className="today-status-clock">
+                    <span className="label">{active?.pausedAt ? 'Pausat' : 'Pågår'}</span> <span className="num">{formatClock(elapsedMs(activeW.startedAt, active, clockNow))}</span>
+                  </span>
+                  <a className="link-btn" href={href('pass')}>
+                    Detaljer
+                  </a>
+                </div>
+                {active?.pausedAt && (
+                  <div className="pause-menu">
+                    <button type="button" className="btn btn--primary btn--block" onClick={() => resumeWorkout()}>
+                      Fortsätt
+                    </button>
+                    <button type="button" className="btn btn--secondary btn--block" onClick={endWorkout}>
+                      Avsluta passet
+                    </button>
+                    {!confirmDiscard ? (
+                      <button type="button" className="link-btn" onClick={() => setConfirmDiscard(true)}>
+                        Släng passet
+                      </button>
+                    ) : (
+                      <div className="notice">
+                        <p>Allt du har loggat i det här passet tas bort, och passet står kvar på tur.</p>
+                        <div className="wedit-actions" style={{ marginTop: 'var(--s-2)' }}>
+                          <button type="button" className="link-btn" onClick={() => setConfirmDiscard(false)}>
+                            Behåll
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--secondary deck-done-btn"
+                            onClick={async () => {
+                              await discardWorkout(activeW.id!)
+                              setConfirmDiscard(false)
+                            }}
+                          >
+                            Släng
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             ) : (
               <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => ensureWorkout()}>
                 Starta pass

@@ -3001,3 +3001,55 @@ a.row:active {
   justify-content: center;
   min-height: var(--tap);
 }
+
+/* ---------- Paus ---------- */
+
+.today-status {
+  padding-left: var(--s-2);
+}
+
+.today-status-clock {
+  flex: 1;
+}
+
+.pause-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--text-2);
+}
+
+.pause-btn:active {
+  background: var(--bg-press);
+}
+
+.today-status--paused {
+  border-color: var(--accent);
+}
+
+.today-status--paused .pause-btn {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.today-status--paused .label {
+  color: var(--accent-text);
+}
+
+.pause-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  animation: enter-up 220ms var(--ease-out);
+}
+
+.pause-menu .notice {
+  align-self: stretch;
+}

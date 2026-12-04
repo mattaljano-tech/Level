@@ -10,6 +10,25 @@ export interface ActiveState {
   swaps: Record<number, string>
   rest: { endsAt: number; total: number } | null
   finisherDone: boolean
+  /** Paus: när pausen började, och total pausad tid hittills */
+  pausedAt?: number | null
+  pausedMs?: number
+}
+
+/** Tränad tid i ms – pausad tid räknas inte */
+export function elapsedMs(startedAt: number, state: Pick<ActiveState, 'pausedAt' | 'pausedMs'> | undefined, now = Date.now()) {
+  const paused = (state?.pausedMs ?? 0) + (state?.pausedAt ? now - state.pausedAt : 0)
+  return Math.max(0, now - startedAt - paused)
+}
+
+export async function pauseWorkout() {
+  await patchActive({ pausedAt: Date.now(), rest: null })
+}
+
+export async function resumeWorkout() {
+  const cur = (await db.kv.get(ACTIVE_KEY))?.value as ActiveState | undefined
+  if (!cur?.pausedAt) return
+  await patchActive({ pausedAt: null, pausedMs: (cur.pausedMs ?? 0) + (Date.now() - cur.pausedAt) })
 }
 
 export const ACTIVE_KEY = 'active'
@@ -39,12 +58,15 @@ export async function patchActive(patch: Partial<ActiveState>) {
 /** Avslutar passet. Ett pass utan loggade set tas bort i stället för att räknas. */
 export async function finishWorkout(workoutId: number): Promise<'saved' | 'discarded'> {
   const sets = (await db.sets.toArray()).filter((s) => s.workoutId === workoutId)
+  const state = (await db.kv.get(ACTIVE_KEY))?.value as ActiveState | undefined
+  const now = Date.now()
+  const pausedMs = (state?.pausedMs ?? 0) + (state?.pausedAt ? now - state.pausedAt : 0)
   await db.kv.delete(ACTIVE_KEY)
   if (sets.length === 0) {
     await db.workouts.delete(workoutId)
     return 'discarded'
   }
-  await db.workouts.update(workoutId, { endedAt: Date.now() })
+  await db.workouts.update(workoutId, { endedAt: now, pausedMs })
   return 'saved'
 }
 
