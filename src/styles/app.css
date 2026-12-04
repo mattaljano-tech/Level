@@ -2763,3 +2763,78 @@ a.row:active {
 .has-intro .enter .col {
   animation-delay: calc(1650ms + var(--j, 0) * 50ms);
 }
+
+/* ---------- Översiktsrad överst på startsidan ---------- */
+
+.strip {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  margin-top: var(--s-2);
+  border-block: 1px solid var(--line);
+}
+
+.strip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--s-2) var(--s-3) var(--s-3) 0;
+  text-align: left;
+}
+
+.strip-cell + .strip-cell {
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--line);
+}
+
+.strip-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.strip-sub {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.strip .blocks,
+.strip .cols {
+  width: 100%;
+  height: 10px;
+  margin-top: 8px;
+  gap: 2px;
+}
+
+.strip .cols {
+  height: 14px;
+  margin-top: 4px;
+}
+
+.strip .block {
+  border-radius: 2px;
+}
+
+.today-section {
+  border-top: 0;
+  padding-top: var(--s-4);
+}
+
+.panel--below {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-5);
+  scroll-margin-top: calc(var(--sat) + var(--s-4));
+}
+
+#veckor {
+  scroll-margin-top: calc(var(--sat) + var(--s-4));
+}
