@@ -419,8 +419,9 @@ export function SwipeDeck({
       </div>
       <div className="deck-actions">
         <span className="small muted">{index === 0 ? 'Svep vänster när du är klar' : 'Vänster: klar · höger: backa'}</span>
-        <button type="button" className="btn btn--secondary deck-done-btn" onClick={complete}>
-          Klar
+        {/* Ingen synlig knapp – man sveper. Dold knapp för skärmläsare och tangentbord. */}
+        <button type="button" className="sr-only" onClick={complete}>
+          Övningen klar, nästa
         </button>
       </div>
     </div>
