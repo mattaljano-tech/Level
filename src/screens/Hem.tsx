@@ -24,6 +24,10 @@ import { href } from '../router'
 const WINDOW = 28
 const STREAK_WEEKS = 8
 
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+}
+
 /** Startsidan glider in en gång per gång appen öppnas – inte varje gång man byter flik */
 let entered = false
 
@@ -156,79 +160,45 @@ export function Hem() {
         </span>
       </div>
 
-      {/* Vikt: snitt, kurva och väg mot målet */}
-      <div className={cx('panel', 1)} style={vi(1)}>
-        <div className="panel-head">
-          <div>
-            <div className="label">Snitt 7 d</div>
-            <div className="big-value">
-              {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
-              <span className="kpi-unit">kg</span>
-            </div>
-          </div>
-          <div className="panel-trend">
+      {/* Översikt på en rad – passet ska synas direkt utan att scrolla */}
+      <div className={cx('strip', 1)} style={vi(1)}>
+        <button type="button" className="strip-cell" onClick={() => scrollToId('vikt')} aria-label="Visa vikt">
+          <span className="label">Snitt 7 d</span>
+          <span className="strip-value num">
+            {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
+            <span className="kpi-unit">kg</span>
+          </span>
+          <span className="strip-sub">
             {rate == null ? (
-              <span>Trend efter en veckas vägningar</span>
+              'trend efter en vecka'
             ) : (
               <>
-                <strong>
-                  <TrendIcon size={18} aria-hidden />
-                  {rate > 0 ? '+' : rate < 0 ? '−' : ''}
-                  {formatNumber(Math.abs(rate), 1)} kg/v
-                </strong>
-                <span>
-                  mål {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)}
-                </span>
+                <TrendIcon size={12} aria-hidden /> {rate > 0 ? '+' : rate < 0 ? '−' : ''}
+                {formatNumber(Math.abs(rate), 1)} kg/v
               </>
             )}
-          </div>
-        </div>
-        <Sparkline
-          label="Vikt, 7-dagarssnitt senaste 4 veckorna"
-          domainX={[0, WINDOW - 1]}
-          line={series.map((p) => ({ x: daysBetween(from, p.date), y: p.avg }))}
-          dots={rawInWindow.map((w) => ({ x: daysBetween(from, w.date), y: w.kg }))}
-        />
-        <GoalTrack start={profile.startWeightKg} goal={profile.goalWeightKg} current={avgNow} />
-        {tooFast && (
-          <p className="notice" style={{ marginTop: 'var(--s-3)' }}>
-            Du har gått ned mer än 1 % i veckan två veckor i rad. Det ökar risken att tappa muskler – ät gärna lite mer, särskilt protein. Lagom takt för dig är {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)} kg i veckan.
-          </p>
-        )}
-        <WeighIn key={todayWeigh?.kg ?? 'none'} date={now} todayKg={todayWeigh?.kg ?? null} lastKg={lastWeigh?.kg ?? null} />
-        <a className="link-btn panel-link" href={href('hem', 'kropp')}>
-          Vikt och kropp – energi, midjemått och bilder
-        </a>
-      </div>
-
-      {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
-      <div className={cx('panel-pair', 2)} style={vi(2)}>
-        <div className="panel">
-          <div className="label">Den här veckan</div>
-          <div className="big-value big-value--md">
-            {animate ? <CountUp value={thisWeek} from={0} duration={600} /> : thisWeek}
+          </span>
+        </button>
+        <button type="button" className="strip-cell" onClick={() => scrollToId('veckor')} aria-label="Visa veckor">
+          <span className="label">Veckan</span>
+          <span className="strip-value num">
+            {thisWeek}
             <span className="kpi-unit">pass</span>
-          </div>
+          </span>
           <WeekBlocks done={thisWeek} goal={goal} />
-        </div>
-        <div className="panel">
-          <div className="label">Veckor i rad</div>
-          <div className="big-value big-value--md">
-            {animate ? <CountUp value={streak} from={0} duration={700} /> : streak}
-            <span className="kpi-unit">{streak === 1 ? 'vecka' : 'veckor'}</span>
-          </div>
-          <WeekColumns weeks={weeks} goal={goal} light={lightWeeks} />
-        </div>
-      </div>
-      <div className={cx('week-actions', 2)} style={vi(2)}>
-        <span>{isLight ? 'Lätt vecka – den räknas inte och pausar ingenting.' : thisWeek >= goal ? 'Veckomålet är nått.' : 'Ett pass räcker för att hålla igång veckan.'}</span>
-        <button type="button" className="link-btn" onClick={toggleLight}>
-          {isLight ? 'Ångra' : 'Lätt vecka'}
+        </button>
+        <button type="button" className="strip-cell" onClick={() => scrollToId('veckor')} aria-label="Visa veckor">
+          <span className="label">I rad</span>
+          <span className="strip-value num">
+            {streak}
+            <span className="kpi-unit">v</span>
+          </span>
+          <WeekColumns weeks={weeks.slice(-6)} goal={goal} light={lightWeeks} />
         </button>
       </div>
 
       {/* Dagens pass – här tränar du: tryck på set, svep vänster när övningen är klar */}
-      <section className={cx('section', 3)} style={vi(3)}>
+      <section className={cx('section today-section', 2)} style={vi(2)}>
         {showDone && summary ? (
           <div className="done-card">
             <Wordmark size={96} className="watermark" />
@@ -328,6 +298,79 @@ export function Hem() {
           </>
         )}
       </section>
+
+      {/* Vikt: snitt, kurva och väg mot målet */}
+      <div className={cx('panel panel--below', 3)} style={vi(3)} id="vikt">
+        <h2 className="label" style={{ marginBottom: 'var(--s-2)' }}>Vikt</h2>
+        <div className="panel-head">
+          <div>
+            <div className="label">Snitt 7 d</div>
+            <div className="big-value">
+              {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
+              <span className="kpi-unit">kg</span>
+            </div>
+          </div>
+          <div className="panel-trend">
+            {rate == null ? (
+              <span>Trend efter en veckas vägningar</span>
+            ) : (
+              <>
+                <strong>
+                  <TrendIcon size={18} aria-hidden />
+                  {rate > 0 ? '+' : rate < 0 ? '−' : ''}
+                  {formatNumber(Math.abs(rate), 1)} kg/v
+                </strong>
+                <span>
+                  mål {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+        <Sparkline
+          label="Vikt, 7-dagarssnitt senaste 4 veckorna"
+          domainX={[0, WINDOW - 1]}
+          line={series.map((p) => ({ x: daysBetween(from, p.date), y: p.avg }))}
+          dots={rawInWindow.map((w) => ({ x: daysBetween(from, w.date), y: w.kg }))}
+        />
+        <GoalTrack start={profile.startWeightKg} goal={profile.goalWeightKg} current={avgNow} />
+        {tooFast && (
+          <p className="notice" style={{ marginTop: 'var(--s-3)' }}>
+            Du har gått ned mer än 1 % i veckan två veckor i rad. Det ökar risken att tappa muskler – ät gärna lite mer, särskilt protein. Lagom takt för dig är {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)} kg i veckan.
+          </p>
+        )}
+        <WeighIn key={todayWeigh?.kg ?? 'none'} date={now} todayKg={todayWeigh?.kg ?? null} lastKg={lastWeigh?.kg ?? null} />
+        <a className="link-btn panel-link" href={href('hem', 'kropp')}>
+          Vikt och kropp – energi, midjemått och bilder
+        </a>
+      </div>
+
+      {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
+      <div className={cx('panel-pair', 4)} style={vi(4)} id="veckor">
+        <div className="panel">
+          <div className="label">Den här veckan</div>
+          <div className="big-value big-value--md">
+            {animate ? <CountUp value={thisWeek} from={0} duration={600} /> : thisWeek}
+            <span className="kpi-unit">pass</span>
+          </div>
+          <WeekBlocks done={thisWeek} goal={goal} />
+        </div>
+        <div className="panel">
+          <div className="label">Veckor i rad</div>
+          <div className="big-value big-value--md">
+            {animate ? <CountUp value={streak} from={0} duration={700} /> : streak}
+            <span className="kpi-unit">{streak === 1 ? 'vecka' : 'veckor'}</span>
+          </div>
+          <WeekColumns weeks={weeks} goal={goal} light={lightWeeks} />
+        </div>
+      </div>
+      <div className={cx('week-actions', 4)} style={vi(4)}>
+        <span>{isLight ? 'Lätt vecka – den räknas inte och pausar ingenting.' : thisWeek >= goal ? 'Veckomålet är nått.' : 'Ett pass räcker för att hålla igång veckan.'}</span>
+        <button type="button" className="link-btn" onClick={toggleLight}>
+          {isLight ? 'Ångra' : 'Lätt vecka'}
+        </button>
+      </div>
+
 
       {!formDone || editForm ? (
         <Section title="Dagsform">
