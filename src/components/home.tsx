@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { CaretLeft } from '@phosphor-icons/react'
 import { db, type Daily, type SetLog } from '../db/db'
 import type { Overrides } from '../logic/progression'
 import { repLabel } from '../logic/program'
@@ -100,9 +101,7 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           <a className="carousel-name" href={href('ovningar', exercise.id)} draggable={false}>
             {exercise.name}
           </a>
-          <span className="card-meta">
-            <span className="row-num">{repLabel(slot)}</span> · {exercise.primary.join(', ')}
-          </span>
+          <span className="card-meta">{exercise.primary.join(', ')}</span>
         </div>
         {/* Liten bild i hörnet – byts mot riktig bild/animation när den finns */}
         <a className="card-thumb" href={href('ovningar', exercise.id)} draggable={false} aria-label={`${exercise.name}, visa övningen`}>
@@ -112,42 +111,39 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
         </a>
       </div>
       <div className="carousel-body">
-        <dl className="carousel-stats">
-          <div>
-            <dt className="label">Idag</dt>
-            <dd className={target.kind === 'increase' ? 'num carousel-today carousel-today--up' : 'num carousel-today'}>
-              {canEditWeight ? (
-                <button type="button" className="today-btn" onPointerDown={stop} onClick={() => setEditingWeight(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
-                  {kg(target.kg!)} <span className="kpi-unit">kg</span>
-                  <span className="today-edit">Ändra</span>
-                </button>
-              ) : bodyweight ? (
-                <span className="carousel-reps">Kroppsvikt</span>
-              ) : target.kg != null ? (
-                <>
-                  {kg(target.kg)} <span className="kpi-unit">kg</span>
-                </>
-              ) : (
-                <span className="carousel-reps">Testa dig fram</span>
-              )}
-            </dd>
+        {/* Kortets hjälte: dagens vikt och set × reps */}
+        <div className={target.kind === 'increase' ? 'card-hero card-hero--up' : 'card-hero'}>
+          <div className="card-hero-kg">
+            <span className="label">Idag</span>
+            {canEditWeight ? (
+              <button type="button" className="hero-kg num" onPointerDown={stop} onClick={() => setEditingWeight(true)} aria-label={`Ändra vikt, nu ${kg(target.kg!)} kg`}>
+                {kg(target.kg!)}
+                <span className="hero-unit">kg</span>
+              </button>
+            ) : (
+              <span className="hero-kg num">
+                {bodyweight ? <span className="hero-word">Kroppsvikt</span> : target.kg != null ? kg(target.kg) : <span className="hero-word">Testa</span>}
+                {!bodyweight && target.kg != null && <span className="hero-unit">kg</span>}
+              </span>
+            )}
+            {canEditWeight && (
+              <button type="button" className="today-edit" onPointerDown={stop} onClick={() => setEditingWeight(true)}>
+                Ändra vikt
+              </button>
+            )}
           </div>
-          <div>
-            <dt className="label">Senast</dt>
-            <dd className="num">
-              {target.lastKg != null && !bodyweight ? (
-                <>
-                  {kg(target.lastKg)} <span className="kpi-unit">kg</span>
-                  <span className="carousel-sets">{target.lastReps.join(' · ')} reps</span>
-                </>
-              ) : target.lastReps.length ? (
-                <span className="carousel-reps">{target.lastReps.join(' · ')} reps</span>
-              ) : (
-                <span className="carousel-reps">–</span>
-              )}
-            </dd>
+          <div className="card-hero-sets">
+            <span className="hero-sets num">{repLabel(slot)}</span>
+            {(target.lastKg != null && !bodyweight) || target.lastReps.length ? (
+              <span className="hero-last">
+                Senast {target.lastKg != null && !bodyweight ? `${kg(target.lastKg)} kg × ` : ''}
+                {target.lastReps.join(' · ')}
+              </span>
+            ) : (
+              <span className="hero-last">Första gången</span>
+            )}
           </div>
-        </dl>
+        </div>
 
         {editingWeight && target.kg != null ? (
           <WeightEditor exerciseId={exercise.id} value={target.kg} step={step} manual={target.kind === 'manual'} onClose={() => setEditingWeight(false)} />
@@ -388,7 +384,7 @@ export function SwipeDeck({
         {/* Korthög: kanter från kommande kort syns under det översta */}
         {remainingBehind > 1 && <div className="deck-ghost" aria-hidden style={{ transform: `translateY(${34 - progress * 17}px) scale(${0.88 + progress * 0.05})` }} />}
         {next && (
-          <div className="deck-card deck-card--next" aria-hidden style={{ transform: `translateY(${17 - progress * 17}px) scale(${0.94 + progress * 0.06})` }}>
+          <div className="deck-card deck-card--next" aria-hidden style={{ transform: `translateY(${17 - progress * 17}px) scale(${0.94 + progress * 0.06})`, ['--p' as string]: progress }}>
             <ExerciseCard item={next} total={items.length} logged={loggedFor(next)} pb={null} interactive={false} onTapSet={() => {}} onEditSet={() => {}} onRemoveSet={() => {}} />
           </div>
         )}
@@ -404,6 +400,9 @@ export function SwipeDeck({
         >
           <span className="deck-stamp" style={{ opacity: progress }} aria-hidden>
             Klar
+          </span>
+          <span className="deck-grip" style={{ opacity: 1 - progress }} aria-hidden>
+            <CaretLeft size={18} weight="bold" />
           </span>
           <ExerciseCard
             key={`${current.index}-${current.exercise.id}`}
