@@ -2154,3 +2154,14 @@ a.row:active {
 .deck-stack--pile .deck-ghost {
   border-color: var(--text-3);
 }
+
+.deck-next {
+  animation: deck-next-in 320ms var(--ease-out);
+}
+
+@keyframes deck-next-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}

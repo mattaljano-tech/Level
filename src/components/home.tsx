@@ -272,6 +272,8 @@ export function SwipeDeck({
   const [dx, setDx] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [entering, setEntering] = useState(false)
+  // Under bytet: inga övergångar, så att kortet bakom (som redan växt fram) blir det översta utan att något glider tillbaka
+  const [snap, setSnap] = useState(false)
 
   const current = index < items.length ? items[index] : null
   const next = index + 1 < items.length ? items[index + 1] : null
@@ -304,9 +306,11 @@ export function SwipeDeck({
     setLeaving(true)
     setDx(-window.innerWidth * 1.2)
     window.setTimeout(() => {
+      setSnap(true)
       setLeaving(false)
       setDx(0)
       onDone(current)
+      requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)))
     }, 260)
   }
 
@@ -370,7 +374,7 @@ export function SwipeDeck({
   return (
     <div className="deck">
       {/* Nästa övning hänger över kortet, så du vet vart du ska innan du sveper */}
-      <div className="deck-next" aria-live="polite">
+      <div className="deck-next" aria-live="polite" key={next?.exercise.id ?? 'finale'}>
         <span className="label">Nästa</span>
         <span className="deck-next-name">{next ? next.exercise.name : 'Finisher och avslut'}</span>
         {next && (
@@ -390,7 +394,7 @@ export function SwipeDeck({
         )}
         <div
           ref={cardRef}
-          className={['deck-card', dragging && 'deck-card--drag', entering && 'deck-card--enter', hint && !dragging && dx === 0 && 'deck-card--hint'].filter(Boolean).join(' ')}
+          className={['deck-card', (dragging || snap) && 'deck-card--drag', entering && 'deck-card--enter', hint && !dragging && dx === 0 && 'deck-card--hint'].filter(Boolean).join(' ')}
           style={{ transform: `translateX(${dx}px) rotate(${dx / 28}deg)` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
