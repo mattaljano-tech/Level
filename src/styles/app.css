@@ -3223,3 +3223,18 @@ a.row:active {
   white-space: pre-wrap;
   color: var(--text-2);
 }
+
+.toast--error {
+  border-color: var(--accent);
+  top: auto;
+  bottom: calc(var(--nav-h) + var(--sab) + var(--s-3));
+  align-items: flex-start;
+}
+
+.toast-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  word-break: break-word;
+}

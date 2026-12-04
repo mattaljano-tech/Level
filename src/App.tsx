@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Intro } from './components/Intro'
 import { Nav } from './components/Nav'
 import { UpdateToast } from './components/UpdateToast'
+import { ErrorToast } from './components/ErrorToast'
 import { db } from './db/db'
 import { useLive } from './hooks/useLive'
 import { ProfileProvider } from './profile'
@@ -57,6 +58,7 @@ export function App() {
     <>
       <Intro />
       <UpdateToast />
+      <ErrorToast />
       <div className="status-band" aria-hidden />
       {profile === undefined ? null : profile === null ? (
         <Onboarding />
