@@ -1846,3 +1846,311 @@ a.row:active {
 .interval-done {
   font-weight: 600;
 }
+
+/* ---------- Kompakt övningskort ---------- */
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.card-title {
+  min-width: 0;
+}
+
+.card-title .carousel-name {
+  display: block;
+  margin-top: 2px;
+  font-size: 2rem;
+}
+
+.card-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.card-meta .row-num {
+  font-size: var(--fs-md);
+}
+
+.card-thumb {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.card-thumb-ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 12px 12px;
+  font-family: var(--font-num);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.warmup-line {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.warmup-line .label {
+  margin-right: var(--s-2);
+}
+
+.warmup-line .num {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.setdots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.setdot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.setdot:active {
+  transform: scale(0.96);
+}
+
+.setdot-reps {
+  font-size: var(--num-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.setdot-sub {
+  margin-top: 3px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.setdot--done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  animation: check-pop var(--dur-med) var(--ease-out);
+}
+
+.setdot--done .setdot-sub {
+  color: var(--on-accent);
+  opacity: 0.8;
+}
+
+.setdot--edit {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.setdot[disabled] {
+  cursor: default;
+}
+
+.setedit {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.setedit-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.setedit-val {
+  text-align: center;
+  font-size: var(--num-md);
+  font-weight: 600;
+}
+
+.deck-hint {
+  margin-top: var(--s-3);
+}
+
+.deck-card .carousel-stats {
+  margin-top: var(--s-4);
+}
+
+.today-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 52px;
+  margin-top: var(--s-4);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.today-status .num {
+  font-size: var(--num-sm);
+  font-weight: 600;
+}
+
+.finale {
+  padding: var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-raised);
+}
+
+.finale-title {
+  font-family: var(--font-num);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+
+.done-card {
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+}
+
+.done-card .kpis {
+  margin-top: var(--s-3);
+}
+
+/* Nästa övning – liten flik som hänger över kortet */
+.deck-next {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 12px -12px auto;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.deck-next .label {
+  color: var(--accent-text);
+}
+
+.deck-next-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.deck-next-meta {
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+
+.deck-stack {
+  padding-top: 0;
+}
+
+.deck-card > .card-head {
+  padding-top: var(--s-2);
+}
+
+.today-status .link-btn,
+.done-card .link-btn {
+  min-height: 0;
+  padding: var(--s-2) 0;
+}
+
+.done-card .wedit-actions {
+  align-items: baseline;
+}
+
+/* ---------- Korthög ---------- */
+
+.deck-stack--pile {
+  margin-bottom: 36px;
+}
+
+.deck-card,
+.deck-card--next,
+.deck-ghost {
+  transform-origin: 50% 100%;
+}
+
+.deck-card--next {
+  opacity: 1;
+  filter: brightness(0.82);
+}
+
+[data-theme='light'] .deck-card--next {
+  filter: brightness(0.96);
+}
+
+.deck-ghost {
+  grid-area: 1 / 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  filter: brightness(0.66);
+  transition: transform 260ms var(--ease-out);
+}
+
+[data-theme='light'] .deck-ghost {
+  filter: brightness(0.92);
+}
+
+/* Visar en gång hur man sveper: kortet puttas åt vänster och tillbaka */
+.deck-card--hint {
+  animation: deck-hint 1.6s var(--ease-out) 0.8s 2;
+}
+
+@keyframes deck-hint {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-44px) rotate(-3deg);
+  }
+  45% {
+    transform: none;
+  }
+}
+
+.deck-stack--pile .deck-card--next,
+.deck-stack--pile .deck-ghost {
+  border-color: var(--text-3);
+}

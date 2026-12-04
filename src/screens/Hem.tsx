@@ -2,15 +2,21 @@ import { useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
 import { FormCheck, ProteinCheck, SwipeDeck } from '../components/home'
-import { Section, Segmented, formatNumber } from '../components/ui'
+import { Kpi, Section, Segmented, formatNumber } from '../components/ui'
+import { IntervalTimer, RestBar } from '../components/workout'
+import { SESSION_BY_ID } from '../data/program'
 import type { Place } from '../data/types'
-import { db } from '../db/db'
+import { db, type Workout } from '../db/db'
+import { useNow } from '../hooks/useNow'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { useLive } from '../hooks/useLive'
 import { addDays, daysBetween, today } from '../logic/dates'
-import { isDeloadWeek, nextSession, programPosition, resolveSlot } from '../logic/program'
-import { computeTarget, isLowForm, proteinRange, sessionsFor, stepFor, type Overrides } from '../logic/progression'
+import { isDeloadWeek, nextSession, programPosition, resolveFinisher } from '../logic/program'
+import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
+import { formatClock, summarize } from '../logic/session'
+import { buildItems, completeItem, logSet, type PbResult, type TrainItem } from '../logic/training'
 import { rollingAverage, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
-import { ACTIVE_KEY, startWorkout, type ActiveState } from '../logic/active'
+import { ACTIVE_KEY, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href } from '../router'
 
@@ -56,37 +62,69 @@ export function Hem() {
     db.kv.put({ key: 'lightWeeks', value: next })
   }
 
-  /* Starta pass: med dagsform gjord startar passet direkt, annars visas dagsformen först */
-  const activeWorkout = useLive(() => db.kv.get(ACTIVE_KEY), [])?.value as ActiveState | undefined
-  const startPass = async () => {
-    if (!activeWorkout) {
-      await db.kv.put({ key: 'plannedPlace', value: place })
-      if (formDone) await startWorkout(session.id, place, deload, daily)
-    }
-    window.location.hash = href('pass')
+  /* ---------- Dagens pass – tränas direkt här ---------- */
+  const formDone = daily?.sleep != null && daily?.energy != null
+  const overrides = (useLive(() => db.kv.get('weightOverrides'), [])?.value as Overrides | undefined) ?? {}
+  const active = useLive(() => db.kv.get(ACTIVE_KEY), [])?.value as ActiveState | undefined
+  const activeW = active ? workouts.find((w) => w.id === active.workoutId) : undefined
+  const endedToday = workouts.filter((w) => w.endedAt && w.date === now).sort((a, b) => b.endedAt! - a.endedAt!)[0]
+  const [another, setAnother] = useState(false)
+  const [pbs, setPbs] = useState<Record<string, PbResult>>({})
+  const clockNow = useNow(1000, !!activeW)
+  useWakeLock(!!activeW)
+
+  const trainSession = activeW ? SESSION_BY_ID[activeW.sessionId] : session
+  const trainPlace = activeW?.place ?? place
+  const trainDeload = activeW?.deload ?? deload
+  const lowForm = activeW ? isLowForm({ date: activeW.date, sleep: activeW.sleep ?? undefined, energy: activeW.energy ?? undefined }) : isLowForm(daily)
+  const items = buildItems({
+    session: trainSession,
+    place: trainPlace,
+    profile,
+    history: sets.filter((s) => s.workoutId !== activeW?.id),
+    overrides,
+    swaps: active?.swaps ?? {},
+    lowForm,
+    deload: trainDeload,
+  })
+  const mine = activeW ? sets.filter((s) => s.workoutId === activeW.id) : []
+  const deckIndex = active ? Math.min(active.current, items.length) : 0
+  const loggedFor = (item: TrainItem) => Array.from({ length: item.slot.sets }, (_, i) => mine.find((s) => s.slotIndex === item.index && s.setIndex === i && !s.warmup))
+  const pbKey = (item: TrainItem) => `${activeW?.id}-${item.index}`
+
+  /** Passet startar av sig självt första gången något loggas */
+  const ensureWorkout = async (): Promise<{ w: Workout; st: ActiveState }> => {
+    if (activeW && active) return { w: activeW, st: active }
+    const id = await startWorkout(session.id, place, deload, daily)
+    const w = (await db.workouts.get(id))!
+    const st = (await db.kv.get(ACTIVE_KEY))!.value as ActiveState
+    return { w, st }
   }
 
-  /* Hur långt du har kommit i dagens kortlek – sparas så det överlever omstart */
-  const deckKey = `deck:${now}`
-  const deckState = useLive(() => db.kv.get(deckKey), [deckKey])?.value as { session: string; done: number } | undefined
-  const deckDone = deckState?.session === session.id ? deckState.done : 0
-  const setDeckDone = (n: number) => db.kv.put({ key: deckKey, value: { session: session.id, done: n } })
+  const tapSet = async (item: TrainItem, i: number) => {
+    const { w } = await ensureWorkout()
+    const all = await db.sets.toArray()
+    const pb = await logSet({ workout: w, item, setIndex: i, values: item.planned[i], allSets: all, profile, startRest: true })
+    if (pb) setPbs((p) => ({ ...p, [`${w.id}-${item.index}`]: pb }))
+  }
 
-  const overrides = (useLive(() => db.kv.get('weightOverrides'), [])?.value as Overrides | undefined) ?? {}
+  const doneItem = async (item: TrainItem) => {
+    const { w, st } = await ensureWorkout()
+    const all = await db.sets.toArray()
+    const pb = await completeItem({ workout: w, item, mine: all.filter((s) => s.workoutId === w.id), allSets: all, profile, state: st })
+    if (pb) setPbs((p) => ({ ...p, [`${w.id}-${item.index}`]: pb }))
+  }
 
-  /* Dagens övningar */
-  const formDone = daily?.sleep != null && daily?.energy != null
-  const lowForm = isLowForm(daily)
-  const items = session.slots.map((slot) => {
-    const exercise = resolveSlot(slot, place, profile.equipment)
-    const s = deload ? { ...slot, sets: Math.ceil(slot.sets / 2) } : slot
-    return {
-      slot: s,
-      exercise,
-      step: stepFor(exercise, profile),
-      target: computeTarget(exercise, slot, profile, sessionsFor(exercise.id, sets), { lowForm, deload, override: overrides[exercise.id] }),
-    }
-  })
+  const endWorkout = async () => {
+    if (!activeW) return
+    await finishWorkout(activeW.id!)
+    setAnother(false)
+    window.scrollTo({ top: 0 })
+  }
+
+  const finisher = resolveFinisher(trainPlace, profile.equipment)
+  const summary = endedToday ? summarize(endedToday, sets) : null
+  const showDone = !activeW && !!endedToday && !another
 
   return (
     <>
@@ -160,35 +198,105 @@ export function Hem() {
         </button>
       </div>
 
-      {/* Dagens pass – kort rubrik, startknapp och kortleken */}
+      {/* Dagens pass – här tränar du: tryck på set, svep vänster när övningen är klar */}
       <section className="section">
-        <div className="today-head">
-          <div>
-            <h1 className="today-title">{session.title}</h1>
-            <p className="today-sub">
-              Pass {session.id} · {session.focus}
-              {deload && ' · deload'}
+        {showDone && summary ? (
+          <div className="done-card">
+            <span className="label">Dagens pass är klart</span>
+            <h1 className="finale-title" style={{ marginTop: 4 }}>
+              {SESSION_BY_ID[endedToday!.sessionId].title}
+            </h1>
+            <div className="kpis">
+              <Kpi label="Tid" value={String(summary.minutes)} unit="min" />
+              <Kpi label="Volym" value={formatNumber(summary.volume / 1000, 1)} unit="ton" />
+              {summary.pbs.length > 0 ? <Kpi label="Personbästa" value={String(summary.pbs.length)} accent /> : <Kpi label="Set" value={String(summary.workSets)} />}
+            </div>
+            <p className="small muted" style={{ marginTop: 'var(--s-3)' }}>
+              Nästa gång: Pass {session.id} – {session.title}. Vila, ät protein och sov gott.
             </p>
+            <div className="wedit-actions" style={{ marginTop: 'var(--s-3)' }}>
+              <a className="link-btn" href={href('pass', `klar/${endedToday!.id}`)}>
+                Hela sammanfattningen
+              </a>
+              <button type="button" className="link-btn" onClick={() => setAnother(true)}>
+                Kör nästa pass ändå
+              </button>
+            </div>
           </div>
-          <Segmented<Place>
-            label="Var tränar du?"
-            value={place}
-            onChange={setPlace}
-            options={[
-              { value: 'gym', label: 'Gym' },
-              { value: 'hemma', label: 'Hemma' },
-            ]}
-          />
-        </div>
-        <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={startPass}>
-          {activeWorkout ? 'Fortsätt pass' : 'Starta pass'}
-        </button>
-        <SwipeDeck
-          items={items}
-          done={deckDone}
-          onDone={() => setDeckDone(Math.min(items.length, deckDone + 1))}
-          onUndo={() => setDeckDone(Math.max(0, deckDone - 1))}
-        />
+        ) : (
+          <>
+            <div className="today-head">
+              <div>
+                <h1 className="today-title">{trainSession.title}</h1>
+                <p className="today-sub">
+                  Pass {trainSession.id} · {trainSession.focus}
+                  {activeW && ` · ${activeW.place === 'hemma' ? 'Hemma' : 'Gym'}`}
+                  {trainDeload && ' · deload'}
+                  {lowForm && ' · håll vikterna'}
+                </p>
+              </div>
+              {!activeW && (
+                <Segmented<Place>
+                  label="Var tränar du?"
+                  value={place}
+                  onChange={setPlace}
+                  options={[
+                    { value: 'gym', label: 'Gym' },
+                    { value: 'hemma', label: 'Hemma' },
+                  ]}
+                />
+              )}
+            </div>
+
+            {activeW ? (
+              <div className="today-status">
+                <span>
+                  <span className="label">Pågår</span> <span className="num">{formatClock(clockNow - activeW.startedAt)}</span>
+                </span>
+                <a className="link-btn" href={href('pass')}>
+                  Detaljer
+                </a>
+              </div>
+            ) : (
+              <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => ensureWorkout()}>
+                Starta pass
+              </button>
+            )}
+
+            <SwipeDeck
+              items={items}
+              index={deckIndex}
+              loggedFor={loggedFor}
+              pbFor={(item) => pbs[pbKey(item)] ?? null}
+              onDone={doneItem}
+              onBack={() => patchActive({ current: Math.max(0, deckIndex - 1) })}
+              onTapSet={tapSet}
+              onEditSet={(item, i, patch) => {
+                const l = loggedFor(item)[i]
+                if (l) db.sets.update(l.id!, patch)
+              }}
+              onRemoveSet={(item, i) => {
+                const l = loggedFor(item)[i]
+                if (l) db.sets.delete(l.id!)
+              }}
+              finale={
+                <div className="finale">
+                  <span className="label">Finisher · 6–8 min</span>
+                  <a className="finale-title" href={href('ovningar', finisher.id)} style={{ display: 'block', textDecoration: 'none', marginTop: 4 }}>
+                    {finisher.name}
+                  </a>
+                  <p className="small muted" style={{ margin: 'var(--s-2) 0 var(--s-4)' }}>
+                    {finisher.steps[0]} Valfri – hoppa över om du är nöjd.
+                  </p>
+                  <IntervalTimer />
+                  <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={endWorkout}>
+                    Avsluta pass
+                  </button>
+                </div>
+              }
+            />
+          </>
+        )}
       </section>
 
       {!formDone || editForm ? (
@@ -217,6 +325,13 @@ export function Hem() {
       <Section title="Kost">
         <ProteinCheck date={now} daily={daily} range={proteinRange(profile.goalWeightKg)} />
       </Section>
+
+      {active?.rest && <div style={{ height: 96 }} aria-hidden />}
+      <RestBar
+        rest={active?.rest ?? null}
+        onAdjust={(d) => active?.rest && patchActive({ rest: { endsAt: Math.max(Date.now(), active.rest.endsAt + d * 1000), total: Math.max(15, active.rest.total + d) } })}
+        onSkip={() => patchActive({ rest: null })}
+      />
     </>
   )
 }
