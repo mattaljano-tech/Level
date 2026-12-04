@@ -10,6 +10,7 @@ import type { Sex } from './types'
  */
 const WITH_MEDIA: Record<string, Sex[]> = {
   knaboj: ['man', 'kvinna'],
+  'rumansk-marklyft': ['man', 'kvinna'],
 }
 
 export interface ExerciseMedia {
