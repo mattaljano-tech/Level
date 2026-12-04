@@ -1,0 +1,602 @@
+/* ---------- Skal ---------- */
+
+.screen {
+  min-height: 100dvh;
+  max-width: 680px;
+  padding-top: calc(var(--sat) + var(--s-3));
+  padding-right: calc(var(--sar) + var(--gutter));
+  padding-bottom: calc(var(--nav-h) + var(--sab) + var(--s-6));
+  padding-left: calc(var(--sal) + var(--gutter));
+}
+
+[data-nav='side'] .screen {
+  padding-left: calc(var(--rail-w) + var(--sal) + var(--gutter));
+  padding-bottom: calc(var(--sab) + var(--s-6));
+  max-width: calc(680px + var(--rail-w));
+}
+
+/*
+ * iOS-statusfältet är genomskinligt med vit text (black-translucent).
+ * I ljust tema läggs ett grafitband bakom det så klockan/batteriet syns.
+ */
+.status-band {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  [data-theme='light'] .status-band {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--sat);
+    background: #111214;
+    z-index: 60;
+  }
+}
+
+/* ---------- Navigation ---------- */
+
+.nav {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  background: var(--bg);
+}
+
+[data-nav='bottom'] .nav {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--sar) var(--sab) var(--sal);
+  border-top: 1px solid var(--line);
+}
+
+[data-nav='side'] .nav {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--rail-w) + var(--sal));
+  flex-direction: column;
+  padding: calc(var(--sat) + var(--s-4)) 0 var(--sab) var(--sal);
+  border-right: 1px solid var(--line);
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: var(--tap);
+  min-height: var(--nav-h);
+  color: var(--text-3);
+  font-size: 0.6875rem; /* 11 */
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+[data-nav='bottom'] .nav-item {
+  flex: 1;
+}
+
+[data-nav='side'] .nav-item {
+  min-height: 68px;
+}
+
+.nav-item:active {
+  color: var(--text-2);
+}
+
+.nav-item[aria-current='page'] {
+  color: var(--text);
+}
+
+.nav-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+}
+
+[data-nav='bottom'] .nav-item[aria-current='page']::before {
+  top: -1px;
+  left: 50%;
+  width: 22px;
+  height: 2px;
+  transform: translateX(-50%);
+}
+
+[data-nav='side'] .nav-item[aria-current='page']::before {
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 22px;
+  transform: translateY(-50%);
+}
+
+/* ---------- Typografi ---------- */
+
+.wordmark {
+  font-family: var(--font-num);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.page-title {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.muted {
+  color: var(--text-2);
+}
+
+.small {
+  font-size: var(--fs-sm);
+}
+
+.topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 28px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.topline strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Sektioner och linjer ---------- */
+
+.section {
+  padding-block: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.section:first-of-type {
+  border-top: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.stack > * + * {
+  margin-top: var(--s-3);
+}
+
+/* ---------- KPI ---------- */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--line);
+}
+
+.kpi {
+  padding: var(--s-3) var(--s-3) var(--s-3) 0;
+}
+
+.kpi + .kpi {
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--line);
+}
+
+.kpi-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 2px;
+  font-family: var(--font-num);
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-unit {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.kpi-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.kpi--accent .kpi-value {
+  color: var(--accent-text);
+}
+
+/* ---------- Knappar ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 52px;
+  padding: 0 var(--s-5);
+  border-radius: var(--radius-md);
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+.btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn--secondary {
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+
+.btn--secondary:active {
+  background: var(--bg-press);
+}
+
+.btn--ghost {
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+}
+
+.btn[disabled] {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+/* ---------- Segmentväljare ---------- */
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.seg button {
+  min-width: 64px;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line-strong);
+}
+
+.seg button[aria-checked='true'] {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.seg--block {
+  display: flex;
+}
+
+.seg--block button {
+  flex: 1;
+}
+
+/* ---------- Listrader ---------- */
+
+.rows {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  text-decoration: none;
+}
+
+button.row:active,
+a.row:active {
+  background: var(--bg-press);
+}
+
+.row-main {
+  min-width: 0;
+}
+
+.row-title {
+  font-weight: 500;
+}
+
+.row-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.row-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+
+.section .rows > :last-child {
+  border-bottom: 0;
+}
+
+.row-num {
+  font-family: var(--font-num);
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--s-3) 0 var(--s-4);
+}
+
+/* ---------- Set-bock (mikrointeraktion) ---------- */
+
+.check {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex-shrink: 0;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-med) var(--ease-out);
+}
+
+.check-box svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--on-accent);
+  stroke-width: 2.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset var(--dur-med) var(--ease-out) 60ms;
+}
+
+.check[aria-checked='true'] .check-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: check-pop var(--dur-med) var(--ease-out);
+}
+
+.check[aria-checked='true'] .check-box svg {
+  stroke-dashoffset: 0;
+}
+
+@keyframes check-pop {
+  40% {
+    transform: scale(0.88);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Set-rad (förhandsvisning av passloggning) ---------- */
+
+.set-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 1fr 44px;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.set-row .num {
+  font-size: var(--num-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.set-row .set-index {
+  font-family: var(--font-num);
+  color: var(--text-3);
+  font-size: var(--fs-lg);
+}
+
+.set-row--done .num {
+  color: var(--text-2);
+}
+
+/* ---------- Siffror ---------- */
+
+.big-number {
+  font-family: var(--font-num);
+  font-size: var(--num-lg);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-flash {
+  color: var(--accent-text);
+}
+
+/* ---------- Färgprover ---------- */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--s-3);
+}
+
+.swatch-chip {
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.swatch-name {
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+/* ---------- Platshållare för media ---------- */
+
+.media-ph {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 4 / 3;
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(var(--bg-raised), var(--bg-raised)) padding-box,
+    var(--line);
+  overflow: hidden;
+}
+
+.media-ph::before {
+  /* tunt rutnät, som millimeterpapper i en träningsdagbok */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.55;
+}
+
+.media-ph > * {
+  position: relative;
+}
+
+.media-ph-name {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+/* ---------- Tomt läge ---------- */
+
+.empty {
+  padding: var(--s-5) 0;
+}
+
+.empty-title {
+  font-weight: 600;
+}
+
+.empty p + p {
+  margin-top: var(--s-1);
+}
+
+.chips {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--text);
+  color: var(--text);
+  font-weight: 600;
+}
