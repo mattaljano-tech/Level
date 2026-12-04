@@ -275,9 +275,27 @@ export function SwipeDeck({
 
   const current = index < items.length ? items[index] : null
   const next = index + 1 < items.length ? items[index + 1] : null
+  const remainingBehind = Math.max(0, items.length - index - 1)
+  // Visa hur man sveper tills man har gjort det en gång
+  const [hint, setHint] = useState(() => {
+    try {
+      return !localStorage.getItem('level.swiped') && !reducedMotion()
+    } catch {
+      return false
+    }
+  })
+  const markSwiped = () => {
+    setHint(false)
+    try {
+      localStorage.setItem('level.swiped', '1')
+    } catch {
+      /* ignoreras */
+    }
+  }
 
   const complete = () => {
     if (leaving || !current) return
+    markSwiped()
     if (reducedMotion()) {
       setDx(0)
       onDone(current)
@@ -362,15 +380,17 @@ export function SwipeDeck({
           </span>
         )}
       </div>
-      <div className="deck-stack">
+      <div className={remainingBehind > 0 ? 'deck-stack deck-stack--pile' : 'deck-stack'}>
+        {/* Korthög: kanter från kommande kort syns under det översta */}
+        {remainingBehind > 1 && <div className="deck-ghost" aria-hidden style={{ transform: `translateY(${34 - progress * 17}px) scale(${0.88 + progress * 0.05})` }} />}
         {next && (
-          <div className="deck-card deck-card--next" aria-hidden style={{ transform: `translateY(${10 - progress * 10}px) scale(${0.95 + progress * 0.05})` }}>
+          <div className="deck-card deck-card--next" aria-hidden style={{ transform: `translateY(${17 - progress * 17}px) scale(${0.94 + progress * 0.06})` }}>
             <ExerciseCard item={next} total={items.length} logged={loggedFor(next)} pb={null} interactive={false} onTapSet={() => {}} onEditSet={() => {}} onRemoveSet={() => {}} />
           </div>
         )}
         <div
           ref={cardRef}
-          className={['deck-card', dragging && 'deck-card--drag', entering && 'deck-card--enter'].filter(Boolean).join(' ')}
+          className={['deck-card', dragging && 'deck-card--drag', entering && 'deck-card--enter', hint && !dragging && dx === 0 && 'deck-card--hint'].filter(Boolean).join(' ')}
           style={{ transform: `translateX(${dx}px) rotate(${dx / 28}deg)` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

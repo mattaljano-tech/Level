@@ -2097,3 +2097,60 @@ a.row:active {
 .done-card .wedit-actions {
   align-items: baseline;
 }
+
+/* ---------- Korthög ---------- */
+
+.deck-stack--pile {
+  margin-bottom: 36px;
+}
+
+.deck-card,
+.deck-card--next,
+.deck-ghost {
+  transform-origin: 50% 100%;
+}
+
+.deck-card--next {
+  opacity: 1;
+  filter: brightness(0.82);
+}
+
+[data-theme='light'] .deck-card--next {
+  filter: brightness(0.96);
+}
+
+.deck-ghost {
+  grid-area: 1 / 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  filter: brightness(0.66);
+  transition: transform 260ms var(--ease-out);
+}
+
+[data-theme='light'] .deck-ghost {
+  filter: brightness(0.92);
+}
+
+/* Visar en gång hur man sveper: kortet puttas åt vänster och tillbaka */
+.deck-card--hint {
+  animation: deck-hint 1.6s var(--ease-out) 0.8s 2;
+}
+
+@keyframes deck-hint {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-44px) rotate(-3deg);
+  }
+  45% {
+    transform: none;
+  }
+}
+
+.deck-stack--pile .deck-card--next,
+.deck-stack--pile .deck-ghost {
+  border-color: var(--text-3);
+}
