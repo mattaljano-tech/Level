@@ -3053,3 +3053,129 @@ a.row:active {
 .pause-menu .notice {
   align-self: stretch;
 }
+
+/* ---------- Enkelt läge: kortet ---------- */
+
+.set-help {
+  margin-top: var(--s-4);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.deck-card .setdots {
+  margin-top: var(--s-2);
+}
+
+.deck-card .setdot-reps {
+  font-size: 1.5rem;
+}
+
+.hero-last {
+  font-size: var(--fs-sm);
+}
+
+.more-btn {
+  margin-top: var(--s-3);
+  min-height: 36px;
+}
+
+.card-more {
+  margin-top: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.card-more p + p {
+  margin-top: var(--s-2);
+}
+
+.card-more strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card-more .link-btn {
+  margin-top: var(--s-2);
+  min-height: 36px;
+}
+
+/* ---------- Första gången: så sveper du ---------- */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 28px calc(var(--sab) + 48px);
+  background: linear-gradient(rgba(10, 10, 12, 0.35), rgba(10, 10, 12, 0.92) 55%);
+  color: #edebe7;
+  text-align: center;
+  animation: enter-up 300ms var(--ease-out);
+}
+
+.tutorial-hand {
+  margin-bottom: var(--s-4);
+  animation: tutorial-hand 2.4s ease-in-out infinite;
+}
+
+.tutorial-title {
+  font-family: var(--font-num);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.tutorial-text {
+  margin: var(--s-3) 0 var(--s-5);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: #c9c7c2;
+}
+
+@keyframes tutorial-hand {
+  0%,
+  15% {
+    transform: translateX(40px);
+  }
+  55%,
+  100% {
+    transform: translateX(-100px);
+    opacity: 0.2;
+  }
+}
+
+/* Kortet visar rörelsen så länge visningen är framme */
+.deck-card--hint {
+  animation: deck-hint 2.4s var(--ease-out) 0.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-hand {
+    animation: none;
+  }
+}
+
+.strip--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.strip--two .strip-sub {
+  white-space: normal;
+  font-size: var(--fs-sm);
+}
+
+.strip--two .blocks {
+  height: 12px;
+  margin-top: 10px;
+}
+
+.deck:not(:has(.deck-next)) .deck-stack {
+  margin-top: var(--s-4);
+}
