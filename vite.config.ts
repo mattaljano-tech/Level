@@ -16,8 +16,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // Ny version installeras när användaren trycker Uppdatera – aldrig mitt i ett pass
+      registerType: 'prompt',
+      injectRegister: false,
       scope: BASE,
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
@@ -42,6 +43,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        // Startskärmarna läses bara av iOS vid installation – inget att cacha
+        globIgnores: ['splash/**'],
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
       },

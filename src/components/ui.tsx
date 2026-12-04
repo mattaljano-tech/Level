@@ -5,9 +5,9 @@ import { LOGO_PATH, LOGO_VIEWBOX } from './logo-path'
 /* ---------- Ordmärke ---------- */
 
 /** Ordmärket LEVEL. `size` = höjd i px. Färgen följer textfärgen. */
-export function Wordmark({ size = 20 }: { size?: number }) {
+export function Wordmark({ size = 20, className }: { size?: number; className?: string }) {
   return (
-    <svg className="wordmark" viewBox={LOGO_VIEWBOX} height={size} role="img" aria-label="LEVEL">
+    <svg className={className ? `wordmark ${className}` : 'wordmark'} viewBox={LOGO_VIEWBOX} height={size} role="img" aria-label="LEVEL">
       <path fill="currentColor" fillRule="evenodd" d={LOGO_PATH} />
     </svg>
   )
@@ -168,14 +168,17 @@ export function CountUp({
   decimals = 0,
   duration = 650,
   className,
+  from: start,
 }: {
   value: number
   decimals?: number
   duration?: number
   className?: string
+  /** Startvärde för uppräkningen vid första visningen */
+  from?: number
 }) {
-  const [shown, setShown] = useState(value)
-  const from = useRef(value)
+  const [shown, setShown] = useState(start ?? value)
+  const from = useRef(start ?? value)
 
   useEffect(() => {
     const start = from.current

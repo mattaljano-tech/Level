@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
 import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
-import { Kpi, Section, Segmented, formatNumber } from '../components/ui'
+import { CountUp, Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
 import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
@@ -24,8 +24,17 @@ import { href } from '../router'
 const WINDOW = 28
 const STREAK_WEEKS = 8
 
+/** Startsidan glider in en gång per gång appen öppnas – inte varje gång man byter flik */
+let entered = false
+
 export function Hem() {
   const profile = useProfile()
+  const [animate] = useState(() => !entered && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    entered = true
+  }, [])
+  const cx = (base: string, _i: number) => (animate ? `${base} enter` : base)
+  const vi = (i: number) => (animate ? ({ '--i': i } as CSSProperties) : undefined)
   const [place, setPlace] = useState<Place>('gym')
   const now = today()
 
@@ -139,21 +148,21 @@ export function Hem() {
 
   return (
     <>
-      <div className="topline">
+      <div className={cx('topline', 0)} style={vi(0)}>
+        <Wordmark size={15} />
         <span>
-          <strong className="num">Dag {day}</strong> · Vecka {week}
+          <strong className="num">Dag {day}</strong> · Vecka {week} · {profile.name}
           {deload && <span className="tag" style={{ marginLeft: 'var(--s-2)' }}>Deload</span>}
         </span>
-        <span>{profile.name}</span>
       </div>
 
       {/* Vikt: snitt, kurva och väg mot målet */}
-      <div className="panel">
+      <div className={cx('panel', 1)} style={vi(1)}>
         <div className="panel-head">
           <div>
             <div className="label">Snitt 7 d</div>
             <div className="big-value">
-              {avgNow == null ? '–' : formatNumber(avgNow, 1)}
+              {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
               <span className="kpi-unit">kg</span>
             </div>
           </div>
@@ -193,11 +202,11 @@ export function Hem() {
       </div>
 
       {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
-      <div className="panel-pair">
+      <div className={cx('panel-pair', 2)} style={vi(2)}>
         <div className="panel">
           <div className="label">Den här veckan</div>
           <div className="big-value big-value--md">
-            {thisWeek}
+            {animate ? <CountUp value={thisWeek} from={0} duration={600} /> : thisWeek}
             <span className="kpi-unit">pass</span>
           </div>
           <WeekBlocks done={thisWeek} goal={goal} />
@@ -205,13 +214,13 @@ export function Hem() {
         <div className="panel">
           <div className="label">Veckor i rad</div>
           <div className="big-value big-value--md">
-            {streak}
+            {animate ? <CountUp value={streak} from={0} duration={700} /> : streak}
             <span className="kpi-unit">{streak === 1 ? 'vecka' : 'veckor'}</span>
           </div>
           <WeekColumns weeks={weeks} goal={goal} light={lightWeeks} />
         </div>
       </div>
-      <div className="week-actions">
+      <div className={cx('week-actions', 2)} style={vi(2)}>
         <span>{isLight ? 'Lätt vecka – den räknas inte och pausar ingenting.' : thisWeek >= goal ? 'Veckomålet är nått.' : 'Ett pass räcker för att hålla igång veckan.'}</span>
         <button type="button" className="link-btn" onClick={toggleLight}>
           {isLight ? 'Ångra' : 'Lätt vecka'}
@@ -219,9 +228,10 @@ export function Hem() {
       </div>
 
       {/* Dagens pass – här tränar du: tryck på set, svep vänster när övningen är klar */}
-      <section className="section">
+      <section className={cx('section', 3)} style={vi(3)}>
         {showDone && summary ? (
           <div className="done-card">
+            <Wordmark size={96} className="watermark" />
             <span className="label">Dagens pass är klart</span>
             <h1 className="finale-title" style={{ marginTop: 4 }}>
               {SESSION_BY_ID[endedToday!.sessionId].title}

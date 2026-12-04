@@ -2484,3 +2484,282 @@ a.row:active {
   overflow-wrap: anywhere;
   font-size: var(--fs-sm);
 }
+
+/* ---------- Öppningsanimation ---------- */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #111214; /* samma som startskärmen, även i ljust tema */
+  color: #edebe7;
+  transition: opacity 340ms var(--ease-out);
+}
+
+.intro--leave {
+  opacity: 0;
+}
+
+.intro--leave .intro-mark {
+  transform: scale(0.96);
+}
+
+.intro-mark {
+  position: relative;
+  /* Samma storlek som logotypen på iPhones startskärm */
+  width: min(56vw, 300px);
+  transition: transform 340ms var(--ease-out);
+}
+
+.intro-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.intro-logo path {
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+.intro-letter {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: intro-dip 420ms var(--ease-out) both;
+}
+
+.intro-v {
+  transform-box: fill-box;
+  transform-origin: 20% 100%;
+  animation: intro-lift 620ms cubic-bezier(0.3, 1.4, 0.5, 1) 160ms both;
+}
+
+.intro-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9%;
+  height: 4%;
+  min-height: 3px;
+  border-radius: 2px;
+  background: var(--accent, #ff5b1f);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: intro-bar 420ms var(--ease-out) 520ms forwards;
+}
+
+.intro-up {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 14%);
+  text-align: center;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(14px, 5vw, 22px);
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  opacity: 0;
+  animation: intro-up 360ms var(--ease-out) 780ms forwards;
+}
+
+@keyframes intro-dip {
+  40% {
+    transform: translateY(3%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes intro-lift {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-6%) scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes intro-bar {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+
+/* ---------- Startsidan glider in ---------- */
+
+.enter {
+  animation: enter-up 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.enter .spark-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-line 1100ms var(--ease-out) 300ms forwards;
+}
+
+@keyframes draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.enter .goal-fill {
+  animation: goal-grow 900ms var(--ease-out) 400ms both;
+}
+
+.enter .goal-mark {
+  animation: enter-up 400ms var(--ease-out) 900ms both;
+}
+
+@keyframes goal-grow {
+  from {
+    width: 0;
+  }
+}
+
+.enter .block--on,
+.enter .col {
+  transform-origin: bottom;
+  animation: grow-y 500ms var(--ease-out) both;
+  animation-delay: calc(400ms + var(--j, 0) * 50ms);
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ---------- Logotypen på fler ställen ---------- */
+
+.topline .wordmark {
+  height: 15px;
+  color: var(--text);
+}
+
+.watermark {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  height: 96px;
+  width: auto;
+  color: var(--text);
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+.done-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-6) 0 var(--s-4);
+  color: var(--text-2);
+}
+
+.about .wordmark {
+  color: var(--text);
+}
+
+.about-slogan {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+}
+
+.about-slogan::before {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin: 0 auto var(--s-2);
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ---------- Ny version / offline ---------- */
+
+.toast {
+  position: fixed;
+  z-index: 80;
+  left: calc(var(--gutter) + var(--sal));
+  right: calc(var(--gutter) + var(--sar));
+  top: calc(var(--sat) + var(--s-3));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  font-size: var(--fs-sm);
+  animation: enter-up 300ms var(--ease-out);
+}
+
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-shrink: 0;
+}
+
+.toast .link-btn {
+  min-height: 0;
+}
+
+/* Med öppningsanimation: startsidan glider in när logotypen tonat bort */
+.has-intro .enter {
+  animation-delay: calc(var(--i, 0) * 70ms + 1350ms);
+}
+
+.has-intro .enter .spark-line {
+  animation-delay: 1600ms;
+}
+
+.has-intro .enter .goal-fill {
+  animation-delay: 1650ms;
+}
+
+.has-intro .enter .goal-mark {
+  animation-delay: 2150ms;
+}
+
+.has-intro .enter .block--on,
+.has-intro .enter .col {
+  animation-delay: calc(1650ms + var(--j, 0) * 50ms);
+}

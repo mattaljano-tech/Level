@@ -34,6 +34,10 @@ Base-path är exakt `/Level/` (stort L) i `vite.config.ts`, och samma värde anv
 3. Under **Build and deployment** → **Source**: välj **GitHub Actions**.
 4. Kör om senaste körningen under fliken **Actions**, eller pusha till `main`.
 
+## Offline och uppdateringar
+
+Allt (kod, typsnitt, ikoner) cachas av service workern, så appen fungerar helt utan nät efter första öppningen. När en ny version publicerats visas en rad högst upp: **Uppdatera** laddar in den – appen laddas aldrig om av sig själv mitt i ett pass.
+
 ## Installera på telefonen
 
 - **iPhone (Safari):** öppna adressen → dela-knappen → **Lägg till på hemskärmen**.
