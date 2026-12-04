@@ -1,23 +1,31 @@
 import { useMemo, useState } from 'react'
+import { CaretRight } from '@phosphor-icons/react'
 import { Row, Section, Segmented } from '../components/ui'
-import { PROGRAM, type Muscle } from '../program'
-
-const FILTERS: (Muscle | 'Alla')[] = ['Alla', 'Ben', 'Säte', 'Baksida lår', 'Bröst', 'Rygg', 'Axlar', 'Bål']
+import { EXERCISE_LIST } from '../data/exercises'
+import { MUSCLE_GROUPS, type MuscleGroup, type Place } from '../data/types'
+import { canDoAtHome, usageOf } from '../logic/program'
+import { useProfile } from '../profile'
+import { href } from '../router'
 
 export function Ovningar() {
-  const [filter, setFilter] = useState<Muscle | 'Alla'>('Alla')
-  const [place, setPlace] = useState<'gym' | 'hemma'>('gym')
+  const profile = useProfile()
+  const [filter, setFilter] = useState<MuscleGroup | 'Alla'>('Alla')
+  const [place, setPlace] = useState<Place>('gym')
 
   const list = useMemo(() => {
-    const all = PROGRAM.flatMap((p) => p.exercises.map((e) => ({ ...e, session: p.id })))
-    return filter === 'Alla' ? all : all.filter((e) => e.muscle === filter)
-  }, [filter])
+    return EXERCISE_LIST.filter((ex) => {
+      if (filter !== 'Alla' && ex.group !== filter) return false
+      const uses = usageOf(ex.id)
+      if (place === 'gym') return uses.some((u) => u.role !== 'hemma') || ex.home === null
+      return canDoAtHome(ex, profile.equipment)
+    }).sort((a, b) => a.name.localeCompare(b.name, 'sv'))
+  }, [filter, place, profile.equipment])
 
   return (
     <>
       <div className="section-head">
         <h1 className="page-title">Övningar</h1>
-        <Segmented
+        <Segmented<Place>
           label="Gym eller hemma"
           value={place}
           onChange={setPlace}
@@ -29,7 +37,7 @@ export function Ovningar() {
       </div>
 
       <div className="chips" role="group" aria-label="Filtrera på muskelgrupp" style={{ marginTop: 'var(--s-3)' }}>
-        {FILTERS.map((f) => (
+        {(['Alla', ...MUSCLE_GROUPS] as const).map((f) => (
           <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {f}
           </button>
@@ -37,16 +45,27 @@ export function Ovningar() {
       </div>
 
       <Section>
-        <div className="rows">
-          {list.map((e) => (
-            <Row key={`${e.session}-${e.name}`} title={e.name} sub={`${e.muscle} · Pass ${e.session}`} end={<span className="row-num">{e.sets}×{e.reps}</span>} />
-          ))}
-        </div>
         {place === 'hemma' && (
-          <p className="small muted" style={{ marginTop: 'var(--s-3)' }}>
-            Hemmavarianter utifrån din utrustning läggs in i nästa version.
+          <p className="small muted" style={{ marginBottom: 'var(--s-3)' }}>
+            Visar det du kan göra med din utrustning. Ändra utrustning under Inställningar.
           </p>
         )}
+        <div className="rows">
+          {list.map((ex) => {
+            const uses = usageOf(ex.id).filter((u) => (place === 'gym' ? u.role !== 'hemma' : u.role === 'hemma' || ex.home?.length === 0))
+            const where = [...new Set(uses.map((u) => u.session.id))].map((s) => `Pass ${s}`).join(', ')
+            return (
+              <Row
+                key={ex.id}
+                href={href('ovningar', ex.id)}
+                title={ex.name}
+                sub={[ex.group, where].filter(Boolean).join(' · ')}
+                end={<CaretRight size={18} aria-hidden />}
+              />
+            )
+          })}
+        </div>
+        {list.length === 0 && <p className="muted small">Inga övningar i den här gruppen.</p>}
       </Section>
     </>
   )

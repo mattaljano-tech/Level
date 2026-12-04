@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
+import { LOGO_PATH, LOGO_VIEWBOX } from './logo-path'
 
 /* ---------- Ordmärke ---------- */
 
+/** Ordmärket LEVEL. `size` = höjd i px. Färgen följer textfärgen. */
 export function Wordmark({ size = 20 }: { size?: number }) {
   return (
-    <span className="wordmark" style={{ fontSize: size }} aria-label="LEVEL">
-      LEVEL
-    </span>
+    <svg className="wordmark" viewBox={LOGO_VIEWBOX} height={size} role="img" aria-label="LEVEL">
+      <path fill="currentColor" fillRule="evenodd" d={LOGO_PATH} />
+    </svg>
   )
 }
 

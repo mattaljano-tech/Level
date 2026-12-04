@@ -1,51 +1,140 @@
-import { CaretRight } from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
+import { CaretRight, DownloadSimple, UploadSimple } from '@phosphor-icons/react'
+import { CheckRow, NumberInput, TextInput } from '../components/form'
 import { Row, Section, Segmented } from '../components/ui'
+import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
+import { db, type Profile } from '../db/db'
+import { backupFileName, deleteAll, exportAll, importAll } from '../db/backup'
+import { useProfile } from '../profile'
 import { href } from '../router'
 import { useSettings, type NavPlacement, type ThemePref } from '../settings'
 
+const EQUIPMENT: Equipment[] = ['hantlar', 'kettlebell', 'gummiband', 'chinsstang', 'bank']
+
+/** Sparar bara när värdet är giltigt – halvskrivna siffror skrivs inte till databasen */
+function save(patch: Partial<Profile>) {
+  return db.profile.update('me', patch)
+}
+
+const ok = (v: number | null, lo: number, hi: number): v is number => v != null && v >= lo && v <= hi
+
 export function Installningar() {
   const { theme, nav, update } = useSettings()
+  const p = useProfile()
 
   return (
     <>
       <h1 className="page-title">Inställningar</h1>
 
-      <Section title="Utseende">
-        <div className="rows">
-          <div className="row row--stacked">
-            <span className="row-title">Tema</span>
-            <div style={{ marginTop: 'var(--s-2)' }}>
-              <Segmented<ThemePref>
-                block
-                label="Tema"
-                value={theme}
-                onChange={(v) => update({ theme: v })}
-                options={[
-                  { value: 'dark', label: 'Mörkt' },
-                  { value: 'light', label: 'Ljust' },
-                  { value: 'system', label: 'System' },
-                ]}
-              />
-            </div>
-          </div>
-          <div className="row row--stacked">
-            <span className="row-title">Menyplacering</span>
-            <span className="row-sub">Sidorail passar bra om du håller telefonen i vänster hand.</span>
-            <div style={{ marginTop: 'var(--s-2)' }}>
-              <Segmented<NavPlacement>
-                block
-                label="Menyplacering"
-                value={nav}
-                onChange={(v) => update({ nav: v })}
-                options={[
-                  { value: 'bottom', label: 'Botten' },
-                  { value: 'side', label: 'Sida' },
-                ]}
-              />
-            </div>
-          </div>
+      <Section title="Profil">
+        <NameField initial={p.name} />
+        <div className="field">
+          <span className="field-label">Kön</span>
+          <Segmented<Sex>
+            block
+            label="Kön"
+            value={p.sex}
+            onChange={(v) => save({ sex: v })}
+            options={[
+              { value: 'kvinna', label: 'Kvinna' },
+              { value: 'man', label: 'Man' },
+            ]}
+          />
+        </div>
+        <div className="field field-pair">
+          <NumberInput label="Ålder" unit="år" decimals={0} value={p.age} onChange={(v) => ok(v, 16, 90) && save({ age: v })} />
+          <NumberInput label="Längd" unit="cm" decimals={0} value={p.heightCm} onChange={(v) => ok(v, 120, 230) && save({ heightCm: v })} />
+        </div>
+        <div className="field">
+          <NumberInput label="Målvikt" unit="kg" value={p.goalWeightKg} onChange={(v) => ok(v, 35, 250) && save({ goalWeightKg: v })} />
         </div>
       </Section>
+
+      <Section title="Träning">
+        <div className="field">
+          <span className="field-label">Pass per vecka</span>
+          <Segmented<'3' | '4'>
+            block
+            label="Pass per vecka"
+            value={String(p.sessionsPerWeek) as '3' | '4'}
+            onChange={(v) => save({ sessionsPerWeek: v === '3' ? 3 : 4 })}
+            options={[
+              { value: '3', label: '3 pass' },
+              { value: '4', label: '4 pass' },
+            ]}
+          />
+        </div>
+        <div className="field field-pair">
+          <NumberInput label="Viktsteg överkropp" unit="kg" value={p.stepUpperKg} onChange={(v) => ok(v, 0.5, 10) && save({ stepUpperKg: v })} />
+          <NumberInput label="Viktsteg underkropp" unit="kg" value={p.stepLowerKg} onChange={(v) => ok(v, 0.5, 20) && save({ stepLowerKg: v })} />
+        </div>
+        <div className="field field-pair">
+          <NumberInput label="Vila basövningar" unit="s" decimals={0} value={p.restBaseSec} onChange={(v) => ok(v, 30, 600) && save({ restBaseSec: v })} />
+          <NumberInput label="Vila isolering" unit="s" decimals={0} value={p.restIsoSec} onChange={(v) => ok(v, 15, 300) && save({ restIsoSec: v })} />
+        </div>
+      </Section>
+
+      <Section title="Utrustning hemma">
+        <div className="rows">
+          {EQUIPMENT.map((e) => (
+            <CheckRow
+              key={e}
+              label={EQUIPMENT_LABEL[e]}
+              checked={p.equipment.includes(e)}
+              onChange={(on) => {
+                const equipment = on ? [...p.equipment, e] : p.equipment.filter((x) => x !== e)
+                const patch: Partial<Profile> = { equipment }
+                if (e === 'hantlar' && on && !p.dumbbells) patch.dumbbells = { min: 2, max: 20, step: 2 }
+                if (e === 'kettlebell' && on && !p.kettlebellKg) patch.kettlebellKg = 12
+                save(patch)
+              }}
+            >
+              {e === 'hantlar' && p.dumbbells && (
+                <div className="field-pair">
+                  <NumberInput label="Lättaste" unit="kg" value={p.dumbbells.min} onChange={(v) => ok(v, 0.5, 80) && save({ dumbbells: { ...p.dumbbells!, min: v } })} />
+                  <NumberInput label="Tyngsta" unit="kg" value={p.dumbbells.max} onChange={(v) => ok(v, 0.5, 80) && save({ dumbbells: { ...p.dumbbells!, max: v } })} />
+                </div>
+              )}
+              {e === 'kettlebell' && (
+                <NumberInput label="Vikt" unit="kg" value={p.kettlebellKg} onChange={(v) => ok(v, 2, 64) && save({ kettlebellKg: v })} />
+              )}
+            </CheckRow>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Utseende">
+        <div className="field">
+          <span className="field-label">Tema</span>
+          <Segmented<ThemePref>
+            block
+            label="Tema"
+            value={theme}
+            onChange={(v) => update({ theme: v })}
+            options={[
+              { value: 'dark', label: 'Mörkt' },
+              { value: 'light', label: 'Ljust' },
+              { value: 'system', label: 'System' },
+            ]}
+          />
+        </div>
+        <div className="field">
+          <span className="field-label">Menyplacering</span>
+          <Segmented<NavPlacement>
+            block
+            label="Menyplacering"
+            value={nav}
+            onChange={(v) => update({ nav: v })}
+            options={[
+              { value: 'bottom', label: 'Botten' },
+              { value: 'side', label: 'Sida' },
+            ]}
+          />
+          <p className="field-hint">Sidorail passar bra om du håller telefonen i vänster hand.</p>
+        </div>
+      </Section>
+
+      <DataSection />
 
       <Section title="Om appen">
         <div className="rows">
@@ -54,5 +143,124 @@ export function Installningar() {
         </div>
       </Section>
     </>
+  )
+}
+
+function NameField({ initial }: { initial: string }) {
+  const [name, setName] = useState(initial)
+  return (
+    <TextInput
+      label="Namn"
+      value={name}
+      onChange={(v) => {
+        setName(v)
+        if (v.trim()) save({ name: v.trim() })
+      }}
+      error={name.trim() ? null : 'Namnet kan inte vara tomt.'}
+    />
+  )
+}
+
+function DataSection() {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmImport, setConfirmImport] = useState<File | null>(null)
+
+  const doExport = async () => {
+    const blob = await exportAll()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = backupFileName()
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    setMsg('Exporten är sparad.')
+  }
+
+  const doImport = async (file: File) => {
+    try {
+      await importAll(file)
+      setMsg('Datan är importerad.')
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Importen misslyckades.')
+    } finally {
+      setConfirmImport(null)
+    }
+  }
+
+  return (
+    <Section title="Data">
+      <p className="small muted" style={{ marginBottom: 'var(--s-3)' }}>
+        All data finns bara på den här enheten. Exportera regelbundet om du vill ha en säkerhetskopia.
+      </p>
+      <div className="stack">
+        <button type="button" className="btn btn--secondary btn--block" onClick={doExport}>
+          <DownloadSimple size={20} aria-hidden /> Exportera data
+        </button>
+        <button type="button" className="btn btn--secondary btn--block" onClick={() => fileRef.current?.click()}>
+          <UploadSimple size={20} aria-hidden /> Importera data
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) setConfirmImport(f)
+            e.target.value = ''
+          }}
+        />
+        {confirmImport && (
+          <div className="notice">
+            <p>Importen ersätter all nuvarande data med innehållet i {confirmImport.name}.</p>
+            <div className="stack" style={{ marginTop: 'var(--s-3)' }}>
+              <button type="button" className="btn btn--primary btn--block" onClick={() => doImport(confirmImport)}>
+                Ersätt och importera
+              </button>
+              <button type="button" className="btn btn--ghost" onClick={() => setConfirmImport(null)}>
+                Avbryt
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!confirmDelete ? (
+          <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(true)}>
+            Radera all data
+          </button>
+        ) : (
+          <div className="notice">
+            <p>
+              <strong>All data raderas från enheten</strong> – profil, pass, vägningar och bilder. Det går inte att ångra.
+            </p>
+            <div className="stack" style={{ marginTop: 'var(--s-3)' }}>
+              <button
+                type="button"
+                className="btn btn--primary btn--block"
+                onClick={async () => {
+                  await deleteAll()
+                  window.location.hash = ''
+                  window.location.reload()
+                }}
+              >
+                Radera allt
+              </button>
+              <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)}>
+                Avbryt
+              </button>
+            </div>
+          </div>
+        )}
+        {msg && (
+          <p className="small" role="status">
+            {msg}
+          </p>
+        )}
+      </div>
+    </Section>
   )
 }

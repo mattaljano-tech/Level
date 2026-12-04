@@ -1,0 +1,334 @@
+import { useMemo, useState } from 'react'
+import { CheckRow, NumberInput, TextInput } from '../components/form'
+import { Segmented, Wordmark, formatNumber } from '../components/ui'
+import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
+import { db, type Profile } from '../db/db'
+import { today } from '../logic/dates'
+import { defaultProfileExtras, suggestedStartWeight, weightedProgramExercises } from '../logic/program'
+import { PROGRAM } from '../data/program'
+
+interface Draft {
+  name: string
+  sex: Sex | null
+  age: number | null
+  heightCm: number | null
+  weightKg: number | null
+  goalKg: number | null
+  waistCm: number | null
+  sessionsPerWeek: 3 | 4
+  equipment: Equipment[]
+  dbMin: number | null
+  dbMax: number | null
+  kettlebellKg: number | null
+  testMode: boolean
+  weights: Record<string, number | null>
+}
+
+const EMPTY: Draft = {
+  name: '',
+  sex: null,
+  age: null,
+  heightCm: null,
+  weightKg: null,
+  goalKg: null,
+  waistCm: null,
+  sessionsPerWeek: 4,
+  equipment: [],
+  dbMin: null,
+  dbMax: null,
+  kettlebellKg: null,
+  testMode: false,
+  weights: {},
+}
+
+const STEPS = ['intro', 'om', 'vikt', 'upplagg', 'utrustning', 'startvikter'] as const
+type Step = (typeof STEPS)[number]
+
+const inRange = (v: number | null, lo: number, hi: number) => v != null && v >= lo && v <= hi
+
+export function Onboarding() {
+  const [d, setD] = useState<Draft>(EMPTY)
+  const [step, setStep] = useState<Step>('intro')
+  const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }))
+  const idx = STEPS.indexOf(step)
+
+  const errors = useMemo(() => {
+    const e: Partial<Record<keyof Draft, string>> = {}
+    if (step === 'om') {
+      if (!d.name.trim()) e.name = 'Skriv vad du heter.'
+      if (!d.sex) e.sex = 'Välj ett alternativ.'
+      if (!inRange(d.age, 16, 90)) e.age = 'Ange en ålder mellan 16 och 90.'
+      if (!inRange(d.heightCm, 120, 230)) e.heightCm = 'Ange längd i cm, 120–230.'
+    }
+    if (step === 'vikt') {
+      if (!inRange(d.weightKg, 35, 250)) e.weightKg = 'Ange vikt i kg.'
+      if (!inRange(d.goalKg, 35, 250)) e.goalKg = 'Ange målvikt i kg.'
+      else if (d.weightKg != null && d.goalKg! >= d.weightKg) e.goalKg = 'Målvikten ska vara lägre än nuvarande vikt.'
+      if (d.waistCm != null && !inRange(d.waistCm, 40, 200)) e.waistCm = 'Ange midjemått i cm, eller lämna tomt.'
+    }
+    if (step === 'utrustning' && d.equipment.includes('hantlar')) {
+      if (!inRange(d.dbMin, 0.5, 80) || !inRange(d.dbMax, 0.5, 80)) e.dbMin = 'Ange lättaste och tyngsta hanteln.'
+      else if (d.dbMin! > d.dbMax!) e.dbMin = 'Lättaste kan inte vara tyngre än tyngsta.'
+    }
+    if (step === 'utrustning' && d.equipment.includes('kettlebell') && !inRange(d.kettlebellKg, 2, 64)) {
+      e.kettlebellKg = 'Ange kettlebellens vikt.'
+    }
+    return e
+  }, [d, step])
+
+  const weighted = useMemo(() => weightedProgramExercises(), [])
+
+  const goTo = (s: Step) => {
+    setTried(false)
+    setStep(s)
+    window.scrollTo(0, 0)
+  }
+
+  const next = async () => {
+    if (Object.keys(errors).length) {
+      setTried(true)
+      return
+    }
+    if (step === 'utrustning') {
+      // Fyll i föreslagna startvikter innan sista steget
+      const w: Record<string, number | null> = {}
+      for (const ex of weighted) w[ex.id] = d.weights[ex.id] ?? suggestedStartWeight(ex.id, d.sex!, d.weightKg!)
+      set({ weights: w })
+    }
+    if (step === 'startvikter') return finish()
+    goTo(STEPS[idx + 1])
+  }
+
+  const finish = async () => {
+    setSaving(true)
+    const date = today()
+    const startWeights: Record<string, number> | null = d.testMode
+      ? null
+      : Object.fromEntries(Object.entries(d.weights).filter((e): e is [string, number] => e[1] != null && e[1] > 0))
+    const profile: Profile = {
+      id: 'me',
+      name: d.name.trim(),
+      sex: d.sex!,
+      age: d.age!,
+      heightCm: d.heightCm!,
+      startWeightKg: d.weightKg!,
+      goalWeightKg: d.goalKg!,
+      sessionsPerWeek: d.sessionsPerWeek,
+      equipment: d.equipment,
+      dumbbells: d.equipment.includes('hantlar') ? { min: d.dbMin!, max: d.dbMax!, step: d.dbMin! < 5 ? 1 : 2 } : null,
+      kettlebellKg: d.equipment.includes('kettlebell') ? d.kettlebellKg : null,
+      startWeights,
+      startDate: date,
+      createdAt: Date.now(),
+      ...defaultProfileExtras(),
+    }
+    await db.transaction('rw', db.profile, db.weighins, db.waist, async () => {
+      await db.weighins.put({ date, kg: d.weightKg! })
+      if (d.waistCm != null) await db.waist.put({ date, cm: d.waistCm })
+      await db.profile.put(profile)
+    })
+  }
+
+  const err = (k: keyof Draft) => (tried ? (errors[k] ?? null) : null)
+
+  const toggleEquip = (e: Equipment, on: boolean) =>
+    set({ equipment: on ? [...d.equipment, e] : d.equipment.filter((x) => x !== e) })
+
+  const pace =
+    d.weightKg != null ? `${formatNumber(d.weightKg * 0.005, 1)}–${formatNumber(d.weightKg * 0.01, 1)} kg per vecka` : null
+
+  return (
+    <div className="ob">
+      {step !== 'intro' && (
+        <>
+          <div className="ob-progress" aria-hidden>
+            {STEPS.slice(1).map((s, i) => (
+              <span key={s} className={i < idx ? 'on' : ''} />
+            ))}
+          </div>
+          <p className="ob-step">
+            Steg {idx} av {STEPS.length - 1}
+          </p>
+        </>
+      )}
+
+      <div className="ob-body">
+        {step === 'intro' && (
+          <div className="ob-intro">
+            <Wordmark size={96} />
+            <h1 className="ob-title" style={{ marginTop: 'var(--s-6)' }}>
+              Gå ned i vikt.
+              <br />
+              Behåll musklerna.
+            </h1>
+            <p className="ob-lead">
+              Fyra pass överkropp/underkropp, dubbel progression och vikten som 7-dagarssnitt. Det tar två minuter att komma igång. Allt sparas bara på din telefon.
+            </p>
+          </div>
+        )}
+
+        {step === 'om' && (
+          <>
+            <h1 className="ob-title">Om dig</h1>
+            <p className="ob-lead">Kön, ålder och längd används för att räkna energibehov och föreslå startvikter.</p>
+            <TextInput label="Namn" value={d.name} onChange={(v) => set({ name: v })} autoComplete="given-name" error={err('name')} />
+            <div className="field">
+              <span className="field-label">Kön</span>
+              <Segmented<Sex>
+                block
+                label="Kön"
+                value={d.sex ?? ('' as Sex)}
+                onChange={(v) => set({ sex: v })}
+                options={[
+                  { value: 'kvinna', label: 'Kvinna' },
+                  { value: 'man', label: 'Man' },
+                ]}
+              />
+              {err('sex') && <p className="field-error">{err('sex')}</p>}
+            </div>
+            <div className="field field-pair">
+              <NumberInput label="Ålder" unit="år" decimals={0} value={d.age} onChange={(v) => set({ age: v })} error={err('age')} />
+              <NumberInput label="Längd" unit="cm" decimals={0} value={d.heightCm} onChange={(v) => set({ heightCm: v })} error={err('heightCm')} />
+            </div>
+          </>
+        )}
+
+        {step === 'vikt' && (
+          <>
+            <h1 className="ob-title">Vikt och mål</h1>
+            <p className="ob-lead">Appen visar alltid snittet för 7 dagar, så enstaka vägningar spelar mindre roll.</p>
+            <div className="field-pair">
+              <NumberInput label="Nuvarande vikt" unit="kg" value={d.weightKg} onChange={(v) => set({ weightKg: v })} error={err('weightKg')} />
+              <NumberInput label="Målvikt" unit="kg" value={d.goalKg} onChange={(v) => set({ goalKg: v })} error={err('goalKg')} />
+            </div>
+            {pace && !err('goalKg') && <p className="field-hint">Rimlig takt för dig: {pace}.</p>}
+            <div className="field">
+              <NumberInput label="Midjemått (valfritt)" unit="cm" value={d.waistCm} onChange={(v) => set({ waistCm: v })} error={err('waistCm')} hint="Mät i höjd med naveln, utandad." />
+            </div>
+          </>
+        )}
+
+        {step === 'upplagg' && (
+          <>
+            <h1 className="ob-title">Pass per vecka</h1>
+            <p className="ob-lead">
+              Programmet har fyra pass, A–D. Med tre pass i veckan roterar appen dem löpande, så ingen veckodag låses till ett visst pass.
+            </p>
+            <Segmented<'3' | '4'>
+              block
+              label="Pass per vecka"
+              value={String(d.sessionsPerWeek) as '3' | '4'}
+              onChange={(v) => set({ sessionsPerWeek: v === '3' ? 3 : 4 })}
+              options={[
+                { value: '3', label: '3 pass' },
+                { value: '4', label: '4 pass' },
+              ]}
+            />
+            <div className="rows" style={{ marginTop: 'var(--s-5)' }}>
+              {PROGRAM.map((s) => (
+                <div className="row" key={s.id}>
+                  <span className="row-main">
+                    <span className="row-title">
+                      Pass {s.id} – {s.title}
+                    </span>
+                    <span className="row-sub" style={{ display: 'block' }}>
+                      {s.focus}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="field-hint">Utöver styrkan: 2–3 lugna konditionspass och ett valfritt intervallpass i veckan.</p>
+          </>
+        )}
+
+        {step === 'utrustning' && (
+          <>
+            <h1 className="ob-title">Utrustning hemma</h1>
+            <p className="ob-lead">Inför varje pass väljer du gym eller hemma. Hemma får varje övning en variant som passar det du har.</p>
+            <div className="rows">
+              {(['hantlar', 'kettlebell', 'gummiband', 'chinsstang', 'bank'] as Equipment[]).map((e) => (
+                <CheckRow key={e} label={EQUIPMENT_LABEL[e]} checked={d.equipment.includes(e)} onChange={(on) => toggleEquip(e, on)}>
+                  {e === 'hantlar' && (
+                    <>
+                      <div className="field-pair">
+                        <NumberInput label="Lättaste" unit="kg" value={d.dbMin} onChange={(v) => set({ dbMin: v })} />
+                        <NumberInput label="Tyngsta" unit="kg" value={d.dbMax} onChange={(v) => set({ dbMax: v })} />
+                      </div>
+                      {err('dbMin') && <p className="field-error">{err('dbMin')}</p>}
+                    </>
+                  )}
+                  {e === 'kettlebell' && (
+                    <NumberInput label="Vikt" unit="kg" value={d.kettlebellKg} onChange={(v) => set({ kettlebellKg: v })} error={err('kettlebellKg')} />
+                  )}
+                </CheckRow>
+              ))}
+              <CheckRow label="Inget av ovanstående" sub="Hemmapassen görs med kroppsvikt." checked={d.equipment.length === 0} onChange={(on) => on && set({ equipment: [] })} />
+            </div>
+          </>
+        )}
+
+        {step === 'startvikter' && (
+          <>
+            <h1 className="ob-title">Startvikter</h1>
+            <p className="ob-lead">Förslagen är försiktiga och bygger på din vikt. Ändra till det du brukar köra för 8–10 reps.</p>
+            <div className="rows" style={{ marginBottom: 'var(--s-5)' }}>
+              <CheckRow
+                label="Jag testar mig fram första passet"
+                sub="Appen frågar efter vikt vid varje övning och lär sig därifrån."
+                checked={d.testMode}
+                onChange={(on) => set({ testMode: on })}
+              />
+            </div>
+            {!d.testMode &&
+              PROGRAM.map((s) => {
+                const items = weighted.filter((ex) => s.slots.some((sl) => sl.exercise === ex.id))
+                if (!items.length) return null
+                return (
+                  <div className="weights-group" key={s.id}>
+                    <h2 className="label">
+                      Pass {s.id} – {s.title}
+                    </h2>
+                    {items.map((ex) => (
+                      <WeightRow
+                        key={ex.id}
+                        label={ex.name}
+                        perHand={ex.load === 'hantlar'}
+                        value={d.weights[ex.id] ?? null}
+                        onChange={(v) => set({ weights: { ...d.weights, [ex.id]: v } })}
+                      />
+                    ))}
+                  </div>
+                )
+              })}
+          </>
+        )}
+      </div>
+
+      <div className="ob-actions">
+        {idx > 0 && (
+          <button type="button" className="btn btn--secondary" onClick={() => goTo(STEPS[idx - 1])}>
+            Tillbaka
+          </button>
+        )}
+        <button type="button" className="btn btn--primary" onClick={next} disabled={saving}>
+          {step === 'intro' ? 'Kom igång' : step === 'startvikter' ? 'Starta' : 'Nästa'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function WeightRow({ label, perHand, value, onChange }: { label: string; perHand: boolean; value: number | null; onChange: (v: number | null) => void }) {
+  return (
+    <div className="weight-row">
+      <span className="field-label">
+        {label}
+        {perHand && <span className="row-sub" style={{ display: 'block' }}>per hand</span>}
+      </span>
+      <NumberInput hideLabel label={`${label}, startvikt`} unit="kg" value={value} onChange={onChange} />
+    </div>
+  )
+}

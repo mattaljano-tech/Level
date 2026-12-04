@@ -38,9 +38,9 @@ export function Designsystem() {
       </h1>
 
       <Section title="Ordmärke">
-        <Wordmark size={44} />
+        <Wordmark size={72} />
         <p className="small muted" style={{ marginTop: 'var(--s-2)' }}>
-          Platshållare tills logotypen levereras som SVG.
+          Ordmärket följer textfärgen och fungerar i både mörkt och ljust tema.
         </p>
       </Section>
 
