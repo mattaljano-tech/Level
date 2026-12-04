@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import type { Exercise, Slot } from '../data/types'
 import { db, type Daily } from '../db/db'
 import type { Target } from '../logic/progression'
@@ -15,87 +15,169 @@ export interface CarouselItem {
   target: Target
 }
 
-/** Övningskarusell – det enda på startsidan som sveps i sidled */
-export function ExerciseCarousel({ items }: { items: CarouselItem[] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(0)
+/** Innehållet i ett övningskort */
+function ExerciseCard({ slot, exercise, target, index, total }: CarouselItem & { index: number; total: number }) {
+  return (
+    <>
+      <div className="deck-media">
+        <MediaPlaceholder name={exercise.name} muscles={exercise.primary.join(' · ')} showName={false} />
+        <span className="deck-count num">
+          {index + 1}/{total}
+        </span>
+      </div>
+      <div className="carousel-body">
+        <div className="carousel-head">
+          <a className="carousel-name" href={href('ovningar', exercise.id)} draggable={false}>
+            {exercise.name}
+          </a>
+          <span className="row-num">{repLabel(slot)}</span>
+        </div>
+        <dl className="carousel-stats">
+          <div>
+            <dt className="label">Senast</dt>
+            <dd className="num">
+              {target.lastKg != null ? (
+                <>
+                  {kg(target.lastKg)} <span className="kpi-unit">kg</span>
+                  {target.lastReps.length > 0 && <span className="carousel-sets">{target.lastReps.join(' · ')} reps</span>}
+                </>
+              ) : target.lastReps.length ? (
+                <span className="carousel-reps">{target.lastReps.join(' · ')} reps</span>
+              ) : (
+                '–'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="label">Idag</dt>
+            <dd className={target.kind === 'increase' ? 'num carousel-today carousel-today--up' : 'num carousel-today'}>
+              {target.kg != null ? (
+                <>
+                  {kg(target.kg)} <span className="kpi-unit">kg</span>
+                </>
+              ) : exercise.load === 'kroppsvikt' ? (
+                <span className="carousel-reps">Kroppsvikt</span>
+              ) : (
+                <span className="carousel-reps">Testa dig fram</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+        <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
+      </div>
+    </>
+  )
+}
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const onScroll = () => setIndex(Math.round(el.scrollLeft / el.clientWidth))
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  const goTo = (i: number) => {
-    const el = ref.current
-    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+/**
+ * Kortlek med dagens övningar. Svep höger (som Tinder) när övningen är klar
+ * så kommer nästa. Vertikal scroll fungerar som vanligt på kortet.
+ */
+export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem[]; done: number; onDone: () => void; onUndo: () => void }) {
+  const cardRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; x0: number; y0: number; dx: number; axis: 'x' | 'y' | null; t0: number } | null>(null)
+  const [dx, setDx] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+
+  const current = done < items.length ? items[done] : null
+  const next = done + 1 < items.length ? items[done + 1] : null
+
+  const complete = () => {
+    if (leaving) return
+    if (reducedMotion()) {
+      setDx(0)
+      onDone()
+      return
+    }
+    setLeaving(true)
+    setDx(window.innerWidth * 1.2)
+    window.setTimeout(() => {
+      setLeaving(false)
+      setDx(0)
+      onDone()
+    }, 260)
   }
 
-  return (
-    <div className="carousel-wrap">
-      <div className="carousel" ref={ref} role="region" aria-roledescription="karusell" aria-label="Dagens övningar">
-        {items.map(({ slot, exercise, target }, i) => (
-          <article key={i} className="carousel-card" aria-roledescription="övning" aria-label={`${i + 1} av ${items.length}: ${exercise.name}`}>
-            <a href={href('ovningar', exercise.id)} className="carousel-media">
-              <MediaPlaceholder name={exercise.name} muscles={exercise.primary.join(' · ')} showName={false} />
-            </a>
-            <div className="carousel-body">
-              <div className="carousel-head">
-                <h3 className="carousel-name">{exercise.name}</h3>
-                <span className="row-num">{repLabel(slot)}</span>
-              </div>
-              <dl className="carousel-stats">
-                <div>
-                  <dt className="label">Senast</dt>
-                  <dd className="num">
-                    {target.lastKg != null ? (
-                      <>
-                        {kg(target.lastKg)} <span className="kpi-unit">kg</span>
-                        {target.lastReps.length > 0 && <span className="carousel-sets">{target.lastReps.join(' · ')} reps</span>}
-                      </>
-                    ) : target.lastReps.length ? (
-                      <span className="carousel-reps">{target.lastReps.join(' · ')} reps</span>
-                    ) : (
-                      '–'
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="label">Idag</dt>
-                  <dd className={target.kind === 'increase' ? 'num carousel-today carousel-today--up' : 'num carousel-today'}>
-                    {target.kg != null ? (
-                      <>
-                        {kg(target.kg)} <span className="kpi-unit">kg</span>
-                      </>
-                    ) : exercise.load === 'kroppsvikt' ? (
-                      <span className="carousel-reps">Kroppsvikt</span>
-                    ) : (
-                      <span className="carousel-reps">Testa dig fram</span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
-            </div>
-          </article>
-        ))}
+  const onPointerDown = (e: RPointerEvent) => {
+    if (leaving || e.button !== 0) return
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, axis: null, t0: performance.now() }
+  }
+
+  const onPointerMove = (e: RPointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const mx = e.clientX - d.x0
+    const my = e.clientY - d.y0
+    if (!d.axis) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return
+      d.axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'
+      if (d.axis === 'x') cardRef.current?.setPointerCapture(e.pointerId)
+    }
+    if (d.axis !== 'x') return
+    // Höger följer fingret, vänster gör motstånd
+    d.dx = mx > 0 ? mx : mx * 0.25
+    setDx(d.dx)
+  }
+
+  const onPointerUp = (e: RPointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || d.id !== e.pointerId || d.axis !== 'x') return
+    const w = cardRef.current?.offsetWidth ?? 320
+    const velocity = d.dx / Math.max(1, performance.now() - d.t0)
+    if (d.dx > w * 0.33 || (d.dx > 40 && velocity > 0.6)) complete()
+    else setDx(0)
+  }
+
+  if (!current) {
+    return (
+      <div className="deck-done">
+        <p className="deck-done-title">Alla övningar klara</p>
+        <p className="small muted">Avsluta med finishern, 6–8 minuter. Bra jobbat idag.</p>
+        <button type="button" className="link-btn" onClick={onUndo}>
+          Tillbaka till sista övningen
+        </button>
       </div>
-      <div className="dots" role="tablist" aria-label="Välj övning">
-        {items.map((it, i) => (
-          <button
-            key={i}
-            type="button"
-            role="tab"
-            aria-selected={i === index}
-            aria-label={it.exercise.name}
-            className="dot"
-            onClick={() => goTo(i)}
-          >
-            <span />
-          </button>
-        ))}
+    )
+  }
+
+  const progress = Math.min(1, Math.max(0, dx / 140))
+  const dragging = drag.current?.axis === 'x'
+
+  return (
+    <div className="deck">
+      <div className="deck-stack">
+        {next && (
+          <div className="deck-card deck-card--next" aria-hidden style={{ transform: `translateY(${10 - progress * 10}px) scale(${0.95 + progress * 0.05})` }}>
+            <ExerciseCard {...next} index={done + 1} total={items.length} />
+          </div>
+        )}
+        <div
+          ref={cardRef}
+          className={dragging ? 'deck-card deck-card--drag' : 'deck-card'}
+          style={{ transform: `translateX(${dx}px) rotate(${dx / 28}deg)` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          aria-label={`Övning ${done + 1} av ${items.length}: ${current.exercise.name}`}
+        >
+          <span className="deck-stamp" style={{ opacity: progress }} aria-hidden>
+            Klar
+          </span>
+          <ExerciseCard {...current} index={done} total={items.length} />
+        </div>
+      </div>
+      <div className="deck-actions">
+        <button type="button" className="link-btn" onClick={onUndo} disabled={done === 0}>
+          Föregående
+        </button>
+        <span className="small muted">Svep höger när du är klar</span>
+        <button type="button" className="btn btn--secondary deck-done-btn" onClick={complete}>
+          Klar
+        </button>
       </div>
     </div>
   )

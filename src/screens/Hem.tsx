@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
-import { ExerciseCarousel, FormCheck, ProteinCheck } from '../components/home'
+import { FormCheck, ProteinCheck, SwipeDeck } from '../components/home'
 import { Section, Segmented, formatNumber } from '../components/ui'
 import type { Place } from '../data/types'
 import { db } from '../db/db'
@@ -53,6 +53,12 @@ export function Hem() {
     const next = isLight ? lightWeeks.filter((w) => w !== currentWeek.start) : [...lightWeeks, currentWeek.start]
     db.kv.put({ key: 'lightWeeks', value: next })
   }
+
+  /* Hur långt du har kommit i dagens kortlek – sparas så det överlever omstart */
+  const deckKey = `deck:${now}`
+  const deckState = useLive(() => db.kv.get(deckKey), [deckKey])?.value as { session: string; done: number } | undefined
+  const deckDone = deckState?.session === session.id ? deckState.done : 0
+  const setDeckDone = (n: number) => db.kv.put({ key: deckKey, value: { session: session.id, done: n } })
 
   /* Dagens övningar */
   const formDone = daily?.sleep != null && daily?.energy != null
@@ -135,9 +141,16 @@ export function Hem() {
         </button>
       </div>
 
-      <Section
-        title="Dagens pass"
-        action={
+      {/* Dagens pass – kort rubrik, startknapp och kortleken */}
+      <section className="section">
+        <div className="today-head">
+          <div>
+            <h1 className="today-title">{session.title}</h1>
+            <p className="today-sub">
+              Pass {session.id} · {session.focus}
+              {deload && ' · deload'}
+            </p>
+          </div>
           <Segmented<Place>
             label="Var tränar du?"
             value={place}
@@ -147,27 +160,17 @@ export function Hem() {
               { value: 'hemma', label: 'Hemma' },
             ]}
           />
-        }
-      >
-        <h1 className="page-title">
-          Pass {session.id} – {session.title}
-        </h1>
-        <p className="small muted">
-          {session.focus}
-          {deload && ' · deloadvecka: samma vikter, halva antalet set'}
-        </p>
-      </Section>
-
-      <ExerciseCarousel items={items} />
-
-      <div style={{ marginTop: 'var(--s-4)' }}>
-        <button type="button" className="btn btn--primary btn--block" disabled>
+        </div>
+        <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} disabled>
           Starta pass
         </button>
-        <p className="small muted" style={{ marginTop: 'var(--s-2)', textAlign: 'center' }}>
-          Passloggningen kopplas in i nästa version.
-        </p>
-      </div>
+        <SwipeDeck
+          items={items}
+          done={deckDone}
+          onDone={() => setDeckDone(Math.min(items.length, deckDone + 1))}
+          onUndo={() => setDeckDone(Math.max(0, deckDone - 1))}
+        />
+      </section>
 
       {!formDone || editForm ? (
         <Section title="Dagsform">

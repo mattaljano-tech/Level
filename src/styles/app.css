@@ -2,6 +2,7 @@
 
 .screen {
   min-height: 100dvh;
+  overflow-x: clip;
   max-width: 680px;
   padding-top: calc(var(--sat) + var(--s-3));
   padding-right: calc(var(--sar) + var(--gutter));
@@ -1102,39 +1103,137 @@ a.row:active {
   margin-top: var(--s-5);
 }
 
-/* ---------- Övningskarusell ---------- */
+/* ---------- Övningskort (kortlek) ---------- */
 
-.carousel-wrap {
-  margin-inline: calc((var(--gutter) + var(--sal)) * -1) calc((var(--gutter) + var(--sar)) * -1);
+.deck {
+  margin-top: var(--s-4);
 }
 
-.carousel {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+.deck-stack {
+  display: grid;
 }
 
-.carousel::-webkit-scrollbar {
-  display: none;
+.deck-card {
+  grid-area: 1 / 1;
+  padding: var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 260ms var(--ease-out);
+  will-change: transform;
 }
 
-.carousel-card {
-  flex: 0 0 100%;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
-  padding-inline: calc(var(--gutter) + var(--sal)) calc(var(--gutter) + var(--sar));
+.deck-card--drag {
+  transition: none;
+  cursor: grabbing;
 }
 
-.carousel-media {
-  display: block;
-  text-decoration: none;
+.deck-card--next {
+  pointer-events: none;
+  opacity: 0.6;
+  transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out);
 }
 
-.carousel-media .media-ph {
+.deck-media {
+  position: relative;
+}
+
+.deck-media .media-ph {
   aspect-ratio: 16 / 10;
+  border-radius: 8px;
+}
+
+.deck-count {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.deck-stamp {
+  position: absolute;
+  z-index: 2;
+  top: var(--s-5);
+  left: var(--s-5);
+  padding: 2px var(--s-3);
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent-text);
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-10deg);
+  pointer-events: none;
+}
+
+.deck-card {
+  position: relative;
+}
+
+.deck-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.deck-done-btn {
+  min-height: var(--tap);
+  font-size: 1.0625rem;
+  padding: 0 var(--s-4);
+}
+
+.link-btn[disabled] {
+  opacity: 0.35;
+}
+
+.deck-done {
+  margin-top: var(--s-4);
+  padding: var(--s-5) var(--s-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.deck-done-title {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.today-title {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.today-sub {
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.today-head .seg button {
+  min-width: 0;
+  padding: 0 var(--s-3);
 }
 
 .carousel-body {
@@ -1149,6 +1248,7 @@ a.row:active {
 }
 
 .carousel-name {
+  text-decoration: none;
   font-family: var(--font-num);
   font-size: var(--fs-xl);
   font-weight: 600;
