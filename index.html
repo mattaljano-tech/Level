@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LEVEL</title>
+    <meta name="description" content="Styrketräning för viktnedgång – med bibehållen muskelmassa." />
+
+    <!-- Statusfält: Android följer theme-color, iOS ritar innehållet under ett genomskinligt statusfält -->
+    <meta name="theme-color" content="#111214" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LEVEL" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <!-- Sätt tema och menyplacering innan första rendering, så det inte blinkar -->
+    <script>
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('level.ui') || '{}')
+          var t = s.theme || 'dark'
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+          document.documentElement.dataset.theme = t
+          document.documentElement.dataset.nav = s.nav === 'side' ? 'side' : 'bottom'
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
