@@ -47,6 +47,18 @@ export default defineConfig({
         globIgnores: ['splash/**'],
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
+        // Övningsvideorna cachas första gången de visas och fungerar sedan offline
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith(`${BASE}media/`) && url.pathname.endsWith('.mp4'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'level-media',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 200 },
+            },
+          },
+        ],
       },
     }),
   ],

@@ -2,7 +2,7 @@ import type { Exercise } from './types'
 
 /*
  * Övningsbiblioteket. Media hämtas enligt namnkonventionen
- * /media/exercises/{id}.webm + {id}.mp4 + {id}-poster.webp (läggs till senare).
+ * src/data/media.ts – videor per kön i public/media/exercises/{id}-{man|kvinna}.mp4.
  */
 
 const list: Exercise[] = [

@@ -1,0 +1,30 @@
+import type { Sex } from './types'
+
+/*
+ * Övningsvideor renderade i Blender. En version per kön, så att avataren
+ * matchar den som tränar. Filerna ligger i public/media/exercises:
+ *   {id}-{man|kvinna}.mp4         – loopande video
+ *   {id}-{man|kvinna}-poster.webp – stillbild i nedersta läget
+ *   {id}-{man|kvinna}-thumb.webp  – liten kvadratisk bild till kortet
+ * Lägg till övningens id här när filerna finns.
+ */
+const WITH_MEDIA: Record<string, Sex[]> = {
+  knaboj: ['man', 'kvinna'],
+}
+
+export interface ExerciseMedia {
+  video: string
+  poster: string
+  thumb: string
+}
+
+const base = `${import.meta.env.BASE_URL}media/exercises/`
+
+/** Media för övningen i användarens kön – faller tillbaka på det andra könet om bara det finns */
+export function exerciseMedia(id: string, sex: Sex): ExerciseMedia | null {
+  const have = WITH_MEDIA[id]
+  if (!have || have.length === 0) return null
+  const s = have.includes(sex) ? sex : have[0]
+  const stem = `${base}${id}-${s}`
+  return { video: `${stem}.mp4`, poster: `${stem}-poster.webp`, thumb: `${stem}-thumb.webp` }
+}

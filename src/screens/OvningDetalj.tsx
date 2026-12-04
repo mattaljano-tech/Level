@@ -7,6 +7,8 @@ import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import type { Overrides } from '../logic/progression'
 import { useProfile } from '../profile'
+import { exerciseMedia } from '../data/media'
+import { ExerciseVideo } from '../components/media'
 import { href } from '../router'
 
 const ROLE_LABEL = { gym: 'Gym', byte: 'Byte', hemma: 'Hemma' }
@@ -27,6 +29,7 @@ export function OvningDetalj({ id }: { id: string }) {
     )
   }
 
+  const media = exerciseMedia(ex.id, profile.sex)
   const uses = usageOf(ex.id)
   const own = overrides[ex.id]?.kg
   const start = profile.startWeights?.[ex.id]
@@ -55,7 +58,7 @@ export function OvningDetalj({ id }: { id: string }) {
       </div>
 
       <div style={{ marginTop: 'var(--s-4)' }}>
-        <MediaPlaceholder name={ex.name} muscles={ex.primary.join(' · ')} />
+        {media ? <ExerciseVideo media={media} name={ex.name} /> : <MediaPlaceholder name={ex.name} muscles={ex.primary.join(' · ')} />}
       </div>
 
       <Section title="Utgångsläge">
