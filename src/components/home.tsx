@@ -9,6 +9,8 @@ import type { PbResult, PlannedValues, TrainItem } from '../logic/training'
 import { href } from '../router'
 import { CheckRow, parseNum } from './form'
 import { formatNumber } from './ui'
+import { exerciseMedia } from '../data/media'
+import { useProfile } from '../profile'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
 
@@ -95,8 +97,11 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
   const [editingWeight, setEditingWeight] = useState(false)
   const [editingSet, setEditingSet] = useState<number | null>(null)
   const [more, setMore] = useState(false)
+  const { sex } = useProfile()
+  const thumb = exerciseMedia(exercise.id, sex)?.thumb
   const canEditWeight = interactive && !bodyweight && target.kg != null
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+
   const range = slot.repMin === slot.repMax ? `${slot.repMin}` : `${slot.repMin}–${slot.repMax}`
   const per = slot.unit === 'reps/ben' ? ' per ben' : slot.unit === 'reps/sida' ? ' per sida' : ' per set'
 
@@ -114,9 +119,13 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
         </div>
         {/* Liten bild i hörnet – byts mot riktig bild/animation när den finns */}
         <a className="card-thumb" href={href('ovningar', exercise.id)} draggable={false} aria-label={`${exercise.name}, visa övningen`}>
-          <span className="card-thumb-ph" aria-hidden>
-            {exercise.name.slice(0, 1)}
-          </span>
+          {thumb ? (
+            <img className="card-thumb-img" src={thumb} alt="" draggable={false} />
+          ) : (
+            <span className="card-thumb-ph" aria-hidden>
+              {exercise.name.slice(0, 1)}
+            </span>
+          )}
         </a>
       </div>
 
