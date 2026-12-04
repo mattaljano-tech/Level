@@ -15,7 +15,8 @@ import { addDays, daysBetween, today, weekStart } from '../logic/dates'
 import { isDeloadWeek, nextSession, programPosition, resolveFinisher } from '../logic/program'
 import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
 import { formatClock, summarize } from '../logic/session'
-import { buildItems, completeItem, logSet, type PbResult, type TrainItem } from '../logic/training'
+import { buildItems, completeItem, logMissing, logSet, type PbResult, type TrainItem } from '../logic/training'
+import { doneHighlights } from '../logic/highlights'
 import { rollingAverage, tooFastTwoWeeks, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
 import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, pauseWorkout, resumeWorkout, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
@@ -141,10 +142,18 @@ export function Hem() {
     if (pb) setPbs((p) => ({ ...p, [`${w.id}-${item.index}`]: pb }))
   }
 
-  const doneItem = async (item: TrainItem) => {
+  const doneItem = async (item: TrainItem, fill: boolean) => {
     const { w, st } = await ensureWorkout()
     const all = await db.sets.toArray()
-    const pb = await completeItem({ workout: w, item, mine: all.filter((s) => s.workoutId === w.id), allSets: all, profile, state: st })
+    const pb = await completeItem({ workout: w, item, mine: all.filter((s) => s.workoutId === w.id), allSets: all, profile, state: st, fill })
+    if (pb) setPbs((p) => ({ ...p, [`${w.id}-${item.index}`]: pb }))
+  }
+
+  /** Omarkerade set loggas som gjorda, utan att gå vidare (användaren vill ändra antalet lyft först) */
+  const fillItem = async (item: TrainItem) => {
+    const { w } = await ensureWorkout()
+    const all = await db.sets.toArray()
+    const pb = await logMissing({ workout: w, item, mine: all.filter((s) => s.workoutId === w.id), allSets: all, profile })
     if (pb) setPbs((p) => ({ ...p, [`${w.id}-${item.index}`]: pb }))
   }
 
@@ -160,6 +169,18 @@ export function Hem() {
   const showDone = !activeW && !!endedToday && !another
   /** Fokusläge: allt som inte hör till passet göms medan det pågår */
   const focus = !!activeW
+  const highlights = useMemo(() => (endedToday ? doneHighlights(endedToday, sets) : []), [endedToday, sets])
+
+  // Under passet göms menyn – den kommer tillbaka när man pausar (där finns också Avsluta)
+  const hideNav = focus && !active?.pausedAt
+  useEffect(() => {
+    const root = document.documentElement
+    if (hideNav) root.dataset.focus = '1'
+    else delete root.dataset.focus
+    return () => {
+      delete root.dataset.focus
+    }
+  }, [hideNav])
 
   return (
     <>
@@ -170,7 +191,7 @@ export function Hem() {
         <Wordmark size={15} />
         <span>
           <strong className="num">Dag {day}</strong> · Vecka {week} · {profile.name}
-          {deload && <span className="tag" style={{ marginLeft: 'var(--s-2)' }}>Deload</span>}
+          {deload && <span className="tag" style={{ marginLeft: 'var(--s-2)' }}>Återhämtningsvecka</span>}
         </span>
       </div>
 
@@ -201,18 +222,27 @@ export function Hem() {
       <section className={focus ? 'section today-section today-section--focus' : cx('section today-section', 2)} style={focus ? undefined : vi(2)}>
         {showDone && summary ? (
           <div className="done-card">
-            <Wordmark size={96} className="watermark" />
-            <span className="label">Dagens pass är klart</span>
+            <Wordmark size={96} className="watermark done-mark" />
+            <span className="label">Pass {done} klart{thisWeek > 0 ? ` · ${thisWeek} av ${goal} den här veckan` : ''}</span>
             <h1 className="finale-title" style={{ marginTop: 4 }}>
-              {SESSION_BY_ID[endedToday!.sessionId].title}
+              Bra jobbat, {profile.name}!
             </h1>
+            {highlights.length > 0 ? (
+              <ul className="done-highlights">
+                {highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="done-lead">Nu har appen något att jämföra med. Nästa gång ser du hur du ligger till.</p>
+            )}
             <div className="kpis">
               <Kpi label="Tid" value={String(summary.minutes)} unit="min" />
-              <Kpi label="Volym" value={formatNumber(summary.volume / 1000, 1)} unit="ton" />
-              {summary.pbs.length > 0 ? <Kpi label="Personbästa" value={String(summary.pbs.length)} accent /> : <Kpi label="Set" value={String(summary.workSets)} />}
+              <Kpi label="Set" value={String(summary.workSets)} />
+              {summary.pbs.length > 0 && <Kpi label="Personbästa" value={String(summary.pbs.length)} accent />}
             </div>
             <p className="small muted" style={{ marginTop: 'var(--s-3)' }}>
-              Nästa gång: Pass {session.id} – {session.title}. Vila, ät protein och sov gott.
+              Nästa gång: {session.title.toLowerCase()}. Vila, ät protein och sov gott.
             </p>
             <div className="wedit-actions" style={{ marginTop: 'var(--s-3)' }}>
               <a className="link-btn" href={href('pass', `klar/${endedToday!.id}`)}>
@@ -264,7 +294,7 @@ export function Hem() {
                     <span className="label">{active?.pausedAt ? 'Pausat' : 'Pågår'}</span> <span className="num">{formatClock(elapsedMs(activeW.startedAt, active, clockNow))}</span>
                   </span>
                   <a className="link-btn" href={href('pass')}>
-                    Detaljer
+                    Uppvärmning och detaljer
                   </a>
                 </div>
                 {active?.pausedAt && (
@@ -309,12 +339,13 @@ export function Hem() {
             )}
 
             <SwipeDeck
-              showNext={!!activeW}
+              preview={!activeW}
               items={items}
               index={deckIndex}
               loggedFor={loggedFor}
               pbFor={(item) => pbs[pbKey(item)] ?? null}
               onDone={doneItem}
+              onFill={fillItem}
               onBack={() => patchActive({ current: Math.max(0, deckIndex - 1) })}
               onTapSet={tapSet}
               onEditSet={(item, i, patch) => {
@@ -327,7 +358,7 @@ export function Hem() {
               }}
               finale={
                 <div className="finale">
-                  <span className="label">Finisher · 6–8 min</span>
+                  <span className="label">Valfri avslutning · 6–8 min</span>
                   <a className="finale-title" href={href('ovningar', finisher.id)} style={{ display: 'block', textDecoration: 'none', marginTop: 4 }}>
                     {finisher.name}
                   </a>
@@ -336,7 +367,7 @@ export function Hem() {
                   </p>
                   <IntervalTimer />
                   <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={endWorkout}>
-                    Avsluta pass
+                    Avsluta passet
                   </button>
                 </div>
               }
@@ -349,18 +380,11 @@ export function Hem() {
         <>
       {/* Vikt: snitt, kurva och väg mot målet */}
       <div className={cx('panel panel--below', 3)} style={vi(3)} id="vikt">
-        <h2 className="label" style={{ marginBottom: 'var(--s-2)' }}>Vikt</h2>
         <div className="panel-head">
-          <div>
-            <div className="label">Snittvikt senaste veckan</div>
-            <div className="big-value">
-              {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
-              <span className="kpi-unit">kg</span>
-            </div>
-          </div>
+          <h2 className="label">Din vikt, 4 veckor</h2>
           <div className="panel-trend">
             {rate == null ? (
-              <span>Trend efter en veckas vägningar</span>
+              <span>Kurvan syns när du har vägt dig några dagar</span>
             ) : (
               <>
                 <strong>
@@ -369,7 +393,7 @@ export function Hem() {
                   {formatNumber(Math.abs(rate), 1)} kg/v
                 </strong>
                 <span>
-                  mål {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)}
+                  lagom är {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)} kg/v
                 </span>
               </>
             )}
@@ -394,15 +418,7 @@ export function Hem() {
       </div>
 
       {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
-      <div className={cx('panel-pair', 4)} style={vi(4)} id="veckor">
-        <div className="panel">
-          <div className="label">Den här veckan</div>
-          <div className="big-value big-value--md">
-            {animate ? <CountUp value={thisWeek} from={0} duration={600} /> : thisWeek}
-            <span className="kpi-unit">pass</span>
-          </div>
-          <WeekBlocks done={thisWeek} goal={goal} />
-        </div>
+      <div className={cx('panel-pair panel-pair--single', 4)} style={vi(4)} id="veckor">
         <div className="panel">
           <div className="label">Veckor i rad</div>
           <div className="big-value big-value--md">

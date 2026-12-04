@@ -66,7 +66,7 @@ export function LineChart({
   const padB = 22
 
   const all = [...line, ...dots]
-  if (all.length === 0) return <EmptyChart height={height} text="Ingen data i perioden" />
+  if (all.length === 0) return <EmptyChart height={height} text="Inget här än – det fylls på när du loggar." />
 
   let lo = Math.min(...all.map((p) => p.y))
   let hi = Math.max(...all.map((p) => p.y))
@@ -153,10 +153,10 @@ export interface Bar {
   highlight?: boolean
 }
 
-export function BarChart({ bars, unit, decimals = 0, height = 150, band, ariaLabel }: { bars: Bar[]; unit: string; decimals?: number; height?: number; band?: [number, number]; ariaLabel: string }) {
+export function BarChart({ bars, unit, decimals = 0, height = 150, band, ariaLabel, emptyText = 'Inget här än – det fylls på när du loggar.' }: { bars: Bar[]; unit: string; decimals?: number; height?: number; band?: [number, number]; ariaLabel: string; emptyText?: string }) {
   const [ref, W] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
-  if (bars.length === 0 || bars.every((b) => b.value === 0)) return <EmptyChart height={height} text="Ingen data i perioden" />
+  if (bars.length === 0 || bars.every((b) => b.value === 0)) return <EmptyChart height={height} text={emptyText} />
   const H = height
   const padL = 34
   const padR = 6
@@ -235,7 +235,7 @@ export interface HeatRow {
 export function HeatGrid({ rows, colLabels, max, unit, ariaLabel }: { rows: HeatRow[]; colLabels: [string, string]; max: number; unit: string; ariaLabel: string }) {
   const [tip, setTip] = useState<string | null>(null)
   const cols = rows[0]?.cells.length ?? 0
-  if (!cols) return <EmptyChart height={100} text="Ingen data i perioden" />
+  if (!cols) return <EmptyChart height={100} text="Inget här än – det fylls på när du loggar." />
   // Sekventiell skala i en ton: fem steg från linjefärg till textfärg
   const level = (v: number) => (v <= 0 ? 0 : Math.min(4, Math.ceil((v / Math.max(1, max)) * 4)))
   return (

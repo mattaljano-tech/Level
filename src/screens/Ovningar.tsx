@@ -6,6 +6,7 @@ import { MUSCLE_GROUPS, type MuscleGroup, type Place } from '../data/types'
 import { canDoAtHome, usageOf } from '../logic/program'
 import { useProfile } from '../profile'
 import { href } from '../router'
+import { plainOf } from '../data/plain'
 
 export function Ovningar() {
   const profile = useProfile()
@@ -59,7 +60,7 @@ export function Ovningar() {
                 key={ex.id}
                 href={href('ovningar', ex.id)}
                 title={ex.name}
-                sub={[ex.group, where].filter(Boolean).join(' · ')}
+                sub={[plainOf(ex.id) ?? ex.group, where].filter(Boolean).join(' · ')}
                 end={<CaretRight size={18} aria-hidden />}
               />
             )

@@ -69,7 +69,7 @@ function ReadyView({ workouts }: { workouts: Workout[] }) {
           <h1 className="today-title">{session.title}</h1>
           <p className="today-sub">
             Pass {session.id} · {session.focus}
-            {deload && ' · deload'}
+            {deload && ' · återhämtningsvecka'}
           </p>
         </div>
         <Segmented<Place>
@@ -190,7 +190,7 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
           <h1 className="today-title">{session.title}</h1>
           <p className="today-sub">
             Pass {session.id} · {workout.place === 'hemma' ? 'Hemma' : 'Gym'}
-            {workout.deload && ' · deload'}
+            {workout.deload && ' · återhämtningsvecka'}
             {lowForm && ' · håll vikterna idag'}
           </p>
         </div>
@@ -225,7 +225,7 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
           className={state.finisherDone ? 'step-chip step-chip--done' : 'step-chip'}
           onClick={() => go(finisherIndex)}
         >
-          <span>Fin</span>
+          <span>Slut</span>
           <span className="step-chip-bar" style={{ transform: `scaleX(${state.finisherDone ? 1 : 0})` }} />
         </button>
       </div>
@@ -511,7 +511,7 @@ function FinisherView({ place, profile, done }: { place: Place; profile: Profile
     <section className="logger">
       <div className="logger-head">
         <div>
-          <span className="label">Finisher · 6–8 min</span>
+          <span className="label">Valfri avslutning · 6–8 min</span>
           <a className="logger-name" href={href('ovningar', ex.id)}>
             {ex.name}
           </a>
@@ -612,7 +612,7 @@ function SummaryView({ workout, sets, workouts }: { workout: Workout; sets: SetL
                 key={id}
                 href={href('ovningar', id)}
                 title={ex?.name ?? id}
-                sub={bw ? `${list.map((x) => x.reps).join(' · ')} reps` : `${kg(Math.max(...list.map((x) => x.kg)))} kg × ${list.map((x) => x.reps).join(' · ')}`}
+                sub={bw ? `${list.map((x) => x.reps).join(' · ')} lyft` : `${kg(Math.max(...list.map((x) => x.kg)))} kg × ${list.map((x) => x.reps).join(' · ')}`}
               />
             )
           })}
