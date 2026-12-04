@@ -281,13 +281,12 @@ export function SwipeTutorial({ onDone }: { onDone: () => void }) {
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-type Ask = 'unmarked' | 'reps' | 'edit'
+type Ask = 'unmarked' | 'edit'
 
 /**
- * Frågan när en övning är klar – med ett tryck i normalfallet:
- * - Set som inte är markerade: gjorde du dem eller hoppade du över dem?
- * - Alla set markerade men orörda: blev det verkligen målet?
- * Svaret avgör vad som loggas, så att vikterna ökar när de ska och statistiken stämmer.
+ * Frågan när en övning lämnas med set som inte är markerade: gjorde du dem eller hoppade du över dem?
+ * Svaret avgör vad som loggas, så att statistik och personbästa stämmer.
+ * Är alla set markerade går man vidare direkt – svepet ska kännas som ett svep.
  */
 function DoneSheet({
   ask,
@@ -298,7 +297,6 @@ function DoneSheet({
   onFillAndEdit,
   onSkip,
   onNext,
-  onEdit,
   onEditSet,
   onClose,
 }: {
@@ -310,7 +308,6 @@ function DoneSheet({
   onFillAndEdit: () => void
   onSkip: () => void
   onNext: () => void
-  onEdit: () => void
   onEditSet: (i: number, reps: number) => void
   onClose: () => void
 }) {
@@ -330,28 +327,13 @@ function DoneSheet({
             </h2>
             <div className="sheet-actions">
               <button type="button" className="btn btn--primary btn--block" onClick={onFillAndNext}>
-                Jag gjorde dem – {goal} lyft
+                Jag gjorde dem – {goal} lyft{unit}
               </button>
               <button type="button" className="btn btn--secondary btn--block" onClick={onFillAndEdit}>
                 Jag gjorde dem, men färre lyft
               </button>
               <button type="button" className="btn btn--secondary btn--block" onClick={onSkip}>
                 Jag hoppade över dem
-              </button>
-            </div>
-          </>
-        )}
-        {ask === 'reps' && (
-          <>
-            <h2 className="sheet-title" id="sheet-title">
-              Blev det {goal} lyft{unit} i {goals.length === 1 ? 'setet' : 'varje set'}?
-            </h2>
-            <div className="sheet-actions">
-              <button type="button" className="btn btn--primary btn--block" onClick={onNext}>
-                Ja – vidare till {nextName}
-              </button>
-              <button type="button" className="btn btn--secondary btn--block" onClick={onEdit}>
-                Nej, färre – ändra
               </button>
             </div>
           </>
@@ -480,16 +462,12 @@ export function SwipeDeck({
     }, 260)
   }
 
-  /** Knappen, fliken eller svepet: fråga bara när svaret ändrar vad som loggas */
+  /** Knappen, fliken eller svepet: vidare direkt, fråga bara om något set inte är markerat */
   const complete = () => {
     if (leaving || !current) return
-    const untouched = logged.every((l, i) => !l || l.reps === current.planned[i]?.reps)
     if (logged.some((l) => !l)) {
       setDx(0)
       setAsk('unmarked')
-    } else if (untouched) {
-      setDx(0)
-      setAsk('reps')
     } else {
       leave(current, true)
     }
@@ -651,7 +629,6 @@ export function SwipeDeck({
           }}
           onSkip={() => leave(current, false)}
           onNext={() => leave(current, true)}
-          onEdit={() => setAsk('edit')}
           onEditSet={(i, reps) => onEditSet(current, i, { reps })}
           onClose={() => setAsk(null)}
         />
