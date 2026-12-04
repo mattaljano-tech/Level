@@ -2,6 +2,7 @@
 
 .screen {
   min-height: 100dvh;
+  overflow-x: clip;
   max-width: 680px;
   padding-top: calc(var(--sat) + var(--s-3));
   padding-right: calc(var(--sar) + var(--gutter));
@@ -975,11 +976,7 @@ a.row:active {
   background: var(--text);
 }
 
-.blocks:has(.block:not(.block--on)) .block--on {
-  background: var(--text);
-}
-
-.blocks:not(:has(.block:not(.block--on))) .block--on {
+.blocks--met .block--on {
   background: var(--accent);
 }
 
@@ -1004,18 +1001,18 @@ a.row:active {
   background: var(--line-strong);
 }
 
-.col--met {
+.col--on {
   background: var(--text);
 }
 
-.col--frozen {
-  background: transparent;
-  border: 1px dashed var(--text-2);
-  border-bottom: 0;
+.col--met {
+  background: var(--accent);
 }
 
-.col--now.col--met {
-  background: var(--accent);
+.col--light {
+  background: transparent;
+  border: 1px dashed var(--text-3);
+  border-bottom: 0;
 }
 
 .big-value {
@@ -1104,4 +1101,356 @@ a.row:active {
 .field-pair + .field,
 .field + .field-pair {
   margin-top: var(--s-5);
+}
+
+/* ---------- Övningskort (kortlek) ---------- */
+
+.deck {
+  margin-top: var(--s-4);
+}
+
+.deck-stack {
+  display: grid;
+}
+
+.deck-card {
+  grid-area: 1 / 1;
+  padding: var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 260ms var(--ease-out);
+  will-change: transform;
+}
+
+.deck-card--drag {
+  transition: none;
+  cursor: grabbing;
+}
+
+.deck-card--next {
+  pointer-events: none;
+  opacity: 0.6;
+  transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+
+.deck-media {
+  position: relative;
+}
+
+.deck-media .media-ph {
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+}
+
+.deck-count {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.deck-stamp {
+  position: absolute;
+  z-index: 2;
+  top: 64px;
+  right: var(--s-5);
+  padding: 2px var(--s-3);
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent-text);
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(10deg);
+  pointer-events: none;
+}
+
+.deck-card--enter {
+  animation: deck-enter 280ms var(--ease-out);
+}
+
+@keyframes deck-enter {
+  from {
+    transform: translateX(-110%) rotate(-6deg);
+  }
+}
+
+.deck-card {
+  position: relative;
+}
+
+.deck-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.deck-done-btn {
+  min-height: var(--tap);
+  font-size: 1.0625rem;
+  padding: 0 var(--s-4);
+}
+
+.link-btn[disabled] {
+  opacity: 0.35;
+}
+
+.deck-done {
+  margin-top: var(--s-4);
+  padding: var(--s-5) var(--s-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.deck-done-title {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.today-title {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.today-sub {
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.today-head .seg button {
+  min-width: 0;
+  padding: 0 var(--s-3);
+}
+
+.carousel-body {
+  padding-top: var(--s-3);
+}
+
+.carousel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.carousel-name {
+  text-decoration: none;
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.carousel-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: var(--s-3) 0 0;
+  border-block: 1px solid var(--line);
+}
+
+.carousel-stats > div {
+  padding: var(--s-3) 0;
+}
+
+.carousel-stats > div + div {
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line);
+}
+
+.carousel-stats dd {
+  margin: 2px 0 0;
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.carousel-reps {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.carousel-today--up {
+  color: var(--accent-text);
+}
+
+.carousel-msg {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.carousel-msg--up {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-2);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--tap);
+}
+
+.dot span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  transition:
+    width var(--dur-med) var(--ease-out),
+    background-color var(--dur-med) var(--ease-out);
+}
+
+.dot[aria-selected='true'] span {
+  width: 18px;
+  background: var(--text);
+}
+
+/* ---------- Dagsform ---------- */
+
+.rating-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+
+.rating .seg button {
+  min-width: 0;
+  font-size: var(--fs-lg);
+}
+
+.form-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.week-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.link-btn {
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.carousel-sets {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* ---------- Ändra vikt på kortet ---------- */
+
+.today-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-height: var(--tap);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.today-edit {
+  margin-left: var(--s-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wedit {
+  margin-top: var(--s-3);
+  touch-action: manipulation;
+}
+
+.wedit-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  gap: var(--s-2);
+}
+
+.wedit-step {
+  min-height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-num);
+  font-size: var(--num-sm);
+  font-weight: 600;
+}
+
+.wedit-step:active {
+  background: var(--bg-press);
+}
+
+.wedit-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wedit-field .input--num {
+  text-align: center;
+  padding: 0 40px;
+}
+
+.wedit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
 }

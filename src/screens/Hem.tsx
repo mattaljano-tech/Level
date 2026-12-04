@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
-import { Row, Section, Segmented, formatNumber } from '../components/ui'
+import { FormCheck, ProteinCheck, SwipeDeck } from '../components/home'
+import { Section, Segmented, formatNumber } from '../components/ui'
 import type { Place } from '../data/types'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { addDays, daysBetween, today } from '../logic/dates'
-import { isDeloadWeek, nextSession, programPosition, repLabel, resolveSlot } from '../logic/program'
+import { isDeloadWeek, nextSession, programPosition, resolveSlot } from '../logic/program'
+import { computeTarget, isLowForm, proteinRange, sessionsFor, stepFor, type Overrides } from '../logic/progression'
 import { rollingAverage, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
 import { useProfile } from '../profile'
-import { href } from '../router'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -21,6 +22,10 @@ export function Hem() {
 
   const weighins = useLive(() => db.weighins.toArray(), []) ?? []
   const workouts = useLive(() => db.workouts.toArray(), []) ?? []
+  const sets = useLive(() => db.sets.toArray(), []) ?? []
+  const daily = useLive(() => db.daily.get(now), [now])
+  const lightWeeks = (useLive(() => db.kv.get('lightWeeks'), [])?.value as string[] | undefined) ?? []
+  const [editForm, setEditForm] = useState(false)
 
   const { day, week } = programPosition(profile.startDate, now)
   const done = workouts.filter((w) => w.endedAt).length
@@ -39,8 +44,37 @@ export function Hem() {
   /* Veckor */
   const weeks = useMemo(() => weeklyCounts(workouts, now, STREAK_WEEKS), [workouts, now])
   const goal = profile.sessionsPerWeek
-  const thisWeek = weeks[weeks.length - 1]?.count ?? 0
-  const { streak, frozen } = weekStreak(weeks, goal)
+  const currentWeek = weeks[weeks.length - 1]
+  const thisWeek = currentWeek?.count ?? 0
+  const streak = weekStreak(weeks, lightWeeks)
+  const isLight = !!currentWeek && lightWeeks.includes(currentWeek.start)
+  const toggleLight = () => {
+    if (!currentWeek) return
+    const next = isLight ? lightWeeks.filter((w) => w !== currentWeek.start) : [...lightWeeks, currentWeek.start]
+    db.kv.put({ key: 'lightWeeks', value: next })
+  }
+
+  /* Hur långt du har kommit i dagens kortlek – sparas så det överlever omstart */
+  const deckKey = `deck:${now}`
+  const deckState = useLive(() => db.kv.get(deckKey), [deckKey])?.value as { session: string; done: number } | undefined
+  const deckDone = deckState?.session === session.id ? deckState.done : 0
+  const setDeckDone = (n: number) => db.kv.put({ key: deckKey, value: { session: session.id, done: n } })
+
+  const overrides = (useLive(() => db.kv.get('weightOverrides'), [])?.value as Overrides | undefined) ?? {}
+
+  /* Dagens övningar */
+  const formDone = daily?.sleep != null && daily?.energy != null
+  const lowForm = isLowForm(daily)
+  const items = session.slots.map((slot) => {
+    const exercise = resolveSlot(slot, place, profile.equipment)
+    const s = deload ? { ...slot, sets: Math.ceil(slot.sets / 2) } : slot
+    return {
+      slot: s,
+      exercise,
+      step: stepFor(exercise, profile),
+      target: computeTarget(exercise, slot, profile, sessionsFor(exercise.id, sets), { lowForm, deload, override: overrides[exercise.id] }),
+    }
+  })
 
   return (
     <>
@@ -88,29 +122,42 @@ export function Hem() {
         <GoalTrack start={profile.startWeightKg} goal={profile.goalWeightKg} current={avgNow} />
       </div>
 
-      {/* Veckomål och streak */}
+      {/* Veckan och streak – veckomålet är en bonus, aldrig ett krav */}
       <div className="panel-pair">
         <div className="panel">
-          <div className="label">Veckomål</div>
+          <div className="label">Den här veckan</div>
           <div className="big-value big-value--md">
-            {thisWeek}/{goal}
+            {thisWeek}
             <span className="kpi-unit">pass</span>
           </div>
-          <WeekBlocks done={Math.min(thisWeek, goal)} goal={goal} />
+          <WeekBlocks done={thisWeek} goal={goal} />
         </div>
         <div className="panel">
-          <div className="label">Streak</div>
+          <div className="label">Veckor i rad</div>
           <div className="big-value big-value--md">
             {streak}
             <span className="kpi-unit">{streak === 1 ? 'vecka' : 'veckor'}</span>
           </div>
-          <WeekColumns weeks={weeks} goal={goal} frozen={frozen} />
+          <WeekColumns weeks={weeks} goal={goal} light={lightWeeks} />
         </div>
       </div>
+      <div className="week-actions">
+        <span>{isLight ? 'Lätt vecka – den räknas inte och pausar ingenting.' : thisWeek >= goal ? 'Veckomålet är nått.' : 'Ett pass räcker för att hålla igång veckan.'}</span>
+        <button type="button" className="link-btn" onClick={toggleLight}>
+          {isLight ? 'Ångra' : 'Lätt vecka'}
+        </button>
+      </div>
 
-      <Section
-        title="Dagens pass"
-        action={
+      {/* Dagens pass – kort rubrik, startknapp och kortleken */}
+      <section className="section">
+        <div className="today-head">
+          <div>
+            <h1 className="today-title">{session.title}</h1>
+            <p className="today-sub">
+              Pass {session.id} · {session.focus}
+              {deload && ' · deload'}
+            </p>
+          </div>
           <Segmented<Place>
             label="Var tränar du?"
             value={place}
@@ -120,38 +167,43 @@ export function Hem() {
               { value: 'hemma', label: 'Hemma' },
             ]}
           />
-        }
-      >
-        <h1 className="page-title">
-          Pass {session.id} – {session.title}
-        </h1>
-        <p className="small muted">
-          {session.focus}
-          {deload && ' · deloadvecka: samma vikter, halva antalet set'}
-        </p>
-        <div className="rows" style={{ marginTop: 'var(--s-4)' }}>
-          {session.slots.map((slot, i) => {
-            const ex = resolveSlot(slot, place, profile.equipment)
-            const start = profile.startWeights?.[ex.id]
-            return (
-              <Row
-                key={i}
-                href={href('ovningar', ex.id)}
-                title={ex.name}
-                sub={start ? `Start ${formatNumber(start, start % 1 ? 1 : 0)} kg` : ex.primary.join(', ')}
-                end={<span className="row-num">{repLabel(deload ? { ...slot, sets: Math.ceil(slot.sets / 2) } : slot)}</span>}
-              />
-            )
-          })}
         </div>
-        <div style={{ marginTop: 'var(--s-5)' }}>
-          <button type="button" className="btn btn--primary btn--block" disabled>
-            Starta pass
-          </button>
-          <p className="small muted" style={{ marginTop: 'var(--s-2)', textAlign: 'center' }}>
-            Passloggningen kopplas in i en kommande version.
-          </p>
-        </div>
+        <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} disabled>
+          Starta pass
+        </button>
+        <SwipeDeck
+          items={items}
+          done={deckDone}
+          onDone={() => setDeckDone(Math.min(items.length, deckDone + 1))}
+          onUndo={() => setDeckDone(Math.max(0, deckDone - 1))}
+        />
+      </section>
+
+      {!formDone || editForm ? (
+        <Section title="Dagsform">
+          <FormCheck key={now} date={now} daily={daily} />
+          {editForm && formDone && (
+            <button type="button" className="link-btn" onClick={() => setEditForm(false)}>
+              Klar
+            </button>
+          )}
+        </Section>
+      ) : (
+        <Section title="Dagsform">
+          <div className="form-summary">
+            <span>
+              Sömn <strong className="num">{daily!.sleep}</strong> · Energi <strong className="num">{daily!.energy}</strong>
+              {lowForm ? ' – håll vikterna idag, ingen stress.' : ''}
+            </span>
+            <button type="button" className="link-btn" onClick={() => setEditForm(true)}>
+              Ändra
+            </button>
+          </div>
+        </Section>
+      )}
+
+      <Section title="Kost">
+        <ProteinCheck date={now} daily={daily} range={proteinRange(profile.goalWeightKg)} />
       </Section>
     </>
   )

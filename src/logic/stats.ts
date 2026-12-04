@@ -51,25 +51,18 @@ export function weeklyCounts(workouts: Workout[], now: string, n: number): WeekC
 }
 
 /**
- * Streak i veckor där veckomålet nåddes. Innevarande vecka räknas bara om målet redan är nått.
- * En missad vecka per kalendermånad räknas som frysdag och bryter inte.
+ * Streak = veckor i rad med minst ett pass. Veckomålet är en bonus, aldrig ett krav.
+ * - Innevarande vecka räknas om du har tränat, annars hoppas den över (veckan är inte slut).
+ * - "Lätta veckor" (sjuk, resa, mycket på jobbet) pausar streaken i stället för att bryta den.
  */
-export function weekStreak(weeks: WeekCount[], goal: number): { streak: number; frozen: string[] } {
+export function weekStreak(weeks: WeekCount[], lightWeeks: string[] = []): number {
   let streak = 0
-  const frozen: string[] = []
-  const usedMonths = new Set<string>()
   for (let i = weeks.length - 1; i >= 0; i--) {
     const w = weeks[i]
     const current = i === weeks.length - 1
-    if (w.count >= goal) streak++
-    else if (current) continue
-    else {
-      const month = w.start.slice(0, 7)
-      if (streak > 0 && !usedMonths.has(month) && w.count > 0) {
-        usedMonths.add(month)
-        frozen.push(w.start)
-      } else break
-    }
+    if (w.count > 0) streak++
+    else if (current || lightWeeks.includes(w.start)) continue
+    else break
   }
-  return { streak, frozen }
+  return streak
 }

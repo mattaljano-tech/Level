@@ -69,3 +69,6 @@ export interface ProgramSession {
 
 export type Sex = 'kvinna' | 'man'
 export type Place = 'gym' | 'hemma'
+
+export type SessionsPerWeek = 2 | 3 | 4 | 5
+export const SESSIONS_OPTIONS: SessionsPerWeek[] = [2, 3, 4, 5]
