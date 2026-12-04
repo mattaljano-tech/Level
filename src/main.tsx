@@ -15,11 +15,19 @@ import './styles/app.css'
 
 import { App } from './App'
 import { SettingsProvider } from './settings'
+import { handleRedirect } from './logic/spotify'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <SettingsProvider>
-      <App />
-    </SettingsProvider>
-  </StrictMode>,
-)
+// Kommer användaren tillbaka från Spotify byts koden mot token innan appen ritas
+handleRedirect()
+  .then((msg) => {
+    if (msg) sessionStorage.setItem('level.spotify.msg', msg)
+  })
+  .finally(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <SettingsProvider>
+          <App />
+        </SettingsProvider>
+      </StrictMode>,
+    )
+  })

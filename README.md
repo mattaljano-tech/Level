@@ -39,6 +39,29 @@ Base-path är exakt `/Level/` (stort L) i `vite.config.ts`, och samma värde anv
 - **iPhone (Safari):** öppna adressen → dela-knappen → **Lägg till på hemskärmen**.
 - **Android (Chrome):** öppna adressen → menyn ⋮ → **Installera app**.
 
+## Spotify – koppla in din egen app
+
+Appen visar låten som spelas och har knappar för föregående/nästa. Det kräver en egen app hos Spotify. Inget hemligt lagras: appen använder PKCE, och Client ID och token sparas bara på telefonen.
+
+**Krav:** kontot som skapar appen måste ha **Spotify Premium** (gäller alla utvecklarappar sedan 2026). En app i utvecklingsläge kan ha högst fem användare.
+
+1. Gå till **https://developer.spotify.com/dashboard** och logga in med ditt Spotify-konto.
+2. Godkänn villkoren om du får frågan.
+3. Klicka **Create app**.
+4. Fyll i:
+   - **App name:** `LEVEL`
+   - **App description:** `Tränings-PWA – visar låten som spelas`
+   - **Redirect URIs:** `https://mattaljano-tech.github.io/Level/` – klicka **Add**. Exakt så, med stort L och snedstreck på slutet.
+   - **Which API/SDKs are you planning to use?** Bocka i **Web API**.
+5. Godkänn villkoren och klicka **Save**.
+6. Öppna appen i dashboarden → **Settings** och kopiera **Client ID**. Client secret behövs inte.
+7. Om du får felet 403 när du kopplar: gå till **User Management** i appens inställningar och lägg till ditt namn och e-postadressen till ditt Spotify-konto.
+8. I LEVEL: **Inställningar → Spotify**, klistra in Client ID och tryck **Koppla Spotify**. Godkänn hos Spotify så kommer du tillbaka till appen.
+
+Kontrollera att Redirect URI under Inställningar → Spotify är exakt samma som i dashboarden. Knappen **Kopiera** kopierar den.
+
+Är Spotify inte kopplat syns ingen spelare på startsidan.
+
 ## Struktur
 
 ```
