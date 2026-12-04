@@ -158,9 +158,14 @@ export function Hem() {
   const finisher = resolveFinisher(trainPlace, profile.equipment)
   const summary = endedToday ? summarize(endedToday, sets) : null
   const showDone = !activeW && !!endedToday && !another
+  /** Fokusläge: allt som inte hör till passet göms medan det pågår */
+  const focus = !!activeW
 
   return (
     <>
+      {/* Fokusläge under passet: bara klocka, kort, vila och musik */}
+      {!focus && (
+        <>
       <div className={cx('topline', 0)} style={vi(0)}>
         <Wordmark size={15} />
         <span>
@@ -189,8 +194,11 @@ export function Hem() {
         </button>
       </div>
 
+        </>
+      )}
+
       {/* Dagens pass – här tränar du: tryck på set, svep vänster när övningen är klar */}
-      <section className={cx('section today-section', 2)} style={vi(2)}>
+      <section className={focus ? 'section today-section today-section--focus' : cx('section today-section', 2)} style={focus ? undefined : vi(2)}>
         {showDone && summary ? (
           <div className="done-card">
             <Wordmark size={96} className="watermark" />
@@ -337,6 +345,8 @@ export function Hem() {
         )}
       </section>
 
+      {!focus && (
+        <>
       {/* Vikt: snitt, kurva och väg mot målet */}
       <div className={cx('panel panel--below', 3)} style={vi(3)} id="vikt">
         <h2 className="label" style={{ marginBottom: 'var(--s-2)' }}>Vikt</h2>
@@ -451,6 +461,9 @@ export function Hem() {
       <Section title="Kost">
         <ProteinCheck date={now} daily={daily} range={proteinRange(profile.goalWeightKg)} />
       </Section>
+
+        </>
+      )}
 
       <SpotifyMini />
 

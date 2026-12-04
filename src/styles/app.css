@@ -3179,3 +3179,31 @@ a.row:active {
 .deck:not(:has(.deck-next)) .deck-stack {
   margin-top: var(--s-4);
 }
+
+/* ---------- Fokusläge under passet ---------- */
+
+.today-section--focus {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100dvh - var(--sat) - var(--sab) - var(--nav-h) - 72px);
+  padding-top: var(--s-2);
+  border-top: 0;
+  animation: enter-up 360ms var(--ease-out);
+}
+
+[data-nav='side'] .today-section--focus {
+  min-height: calc(100dvh - var(--sat) - var(--sab) - 72px);
+}
+
+.today-section--focus .today-title {
+  font-size: var(--fs-lg);
+}
+
+.today-section--focus .today-head {
+  order: 0;
+}
+
+.today-section--focus .deck {
+  margin-top: var(--s-3);
+}
