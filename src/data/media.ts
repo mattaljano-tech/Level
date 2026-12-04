@@ -13,6 +13,8 @@ const WITH_MEDIA: Record<string, Sex[]> = {
   'rumansk-marklyft': ['man', 'kvinna'],
   'bulgariska-utfall': ['man', 'kvinna'],
   skivstangsrodd: ['man', 'kvinna'],
+  sidolyft: ['man', 'kvinna'],
+  marklyft: ['man', 'kvinna'],
 }
 
 export interface ExerciseMedia {
