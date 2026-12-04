@@ -8,7 +8,7 @@ Tränings-PWA för viktnedgång med bibehållen muskelmassa. Överkropp/underkro
 
 - Vite + React + TypeScript
 - vite-plugin-pwa (offline först, service worker, manifest)
-- IndexedDB via Dexie (från milstolpe 2)
+- IndexedDB via Dexie – all data lokalt, export/import som JSON under Inställningar
 - Ikoner: Phosphor (regular-vikt överallt)
 - Typsnitt: Barlow Condensed (siffror) och Barlow (brödtext), självhostade via @fontsource
 
@@ -50,12 +50,16 @@ src/
   screens/            Hem, Pass, Övningar, Analys, Inställningar, Designsystem
   settings.tsx        Tema och menyplacering
   router.ts           Hash-routing (#/pass, #/installningar/design)
-  program.ts          Programmet A–D
-public/icons/         Platshållarikoner tills logotypen är klar
+  data/               Övningsbibliotek och programmet A–D med hemmavarianter
+  db/                 Dexie-schema, export/import
+  logic/              Programlogik, datum och statistik
+  screens/Onboarding  Första start
+public/icons/         Appikoner och ordmärket som SVG
 ```
 
 ## Designanteckningar
 
 - Mörkt tema är standard (grafit `#111214`). En accentfärg (signalorange) för det viktigaste.
 - iOS visar statusfältet genomskinligt med vit text. I ljust tema ligger ett grafitband bakom statusfältet så att klocka och batteri syns.
-- Byte av färger när logotypen är klar: ändra bara `src/styles/tokens.css`, `theme_color`/`background_color` i `vite.config.ts` och ikonerna i `public/icons/`.
+- Ordmärket ligger som vektor i `src/components/logo-path.ts` och följer textfärgen.
+- Byte av färger: ändra `src/styles/tokens.css`, `theme_color`/`background_color` i `vite.config.ts` och ikonerna i `public/icons/`.

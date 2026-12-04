@@ -1,9 +1,14 @@
 import { Nav } from './components/Nav'
+import { db } from './db/db'
+import { useLive } from './hooks/useLive'
+import { ProfileProvider } from './profile'
 import { useRoute } from './router'
 import { Analys } from './screens/Analys'
 import { Designsystem } from './screens/Designsystem'
 import { Hem } from './screens/Hem'
 import { Installningar } from './screens/Installningar'
+import { Onboarding } from './screens/Onboarding'
+import { OvningDetalj } from './screens/OvningDetalj'
 import { Ovningar } from './screens/Ovningar'
 import { Pass } from './screens/Pass'
 
@@ -13,7 +18,7 @@ function Screen() {
     case 'pass':
       return <Pass />
     case 'ovningar':
-      return <Ovningar />
+      return sub ? <OvningDetalj id={sub} /> : <Ovningar />
     case 'analys':
       return <Analys />
     case 'installningar':
@@ -25,13 +30,25 @@ function Screen() {
 
 export function App() {
   const { tab } = useRoute()
+  // undefined = laddar, null = ingen profil ännu
+  const profile = useLive(() => db.profile.get('me').then((p) => p ?? null))
+
+  if (profile === undefined) return <div className="status-band" aria-hidden />
+  if (profile === null)
+    return (
+      <>
+        <div className="status-band" aria-hidden />
+        <Onboarding />
+      </>
+    )
+
   return (
-    <>
+    <ProfileProvider profile={profile}>
       <div className="status-band" aria-hidden />
       <main className="screen">
         <Screen />
       </main>
       <Nav active={tab} />
-    </>
+    </ProfileProvider>
   )
 }
