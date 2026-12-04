@@ -2242,3 +2242,171 @@ a.row:active {
 .btn {
   white-space: nowrap;
 }
+
+/* ---------- Analys ---------- */
+
+.chart {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-zero {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--text-2);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--text-3);
+}
+
+.chart-end {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.chart-cross {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-hover {
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.chart-band {
+  fill: var(--accent-soft);
+}
+
+.chart-bar {
+  fill: var(--text);
+}
+
+.chart-bar--hover {
+  fill: var(--accent);
+}
+
+.chart-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.chart-tip .num {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chart-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.chart-note {
+  margin-top: var(--s-2);
+}
+
+.heat-grid {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+}
+
+.heat-label {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.heat-cell {
+  height: 22px;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.heat-1 { background: color-mix(in srgb, var(--text) 25%, var(--bg)); }
+.heat-2 { background: color-mix(in srgb, var(--text) 45%, var(--bg)); }
+.heat-3 { background: color-mix(in srgb, var(--text) 70%, var(--bg)); }
+.heat-4 { background: var(--text); }
+
+.heat-muted {
+  background: transparent;
+  border: 1px dashed var(--text-3);
+}
+
+.heat-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.heat-tip {
+  margin-top: var(--s-2);
+  min-height: 1.4em;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+
+.compare-select select {
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: var(--s-2);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  font-size: 1rem;
+}
