@@ -975,11 +975,7 @@ a.row:active {
   background: var(--text);
 }
 
-.blocks:has(.block:not(.block--on)) .block--on {
-  background: var(--text);
-}
-
-.blocks:not(:has(.block:not(.block--on))) .block--on {
+.blocks--met .block--on {
   background: var(--accent);
 }
 
@@ -1004,18 +1000,18 @@ a.row:active {
   background: var(--line-strong);
 }
 
-.col--met {
+.col--on {
   background: var(--text);
 }
 
-.col--frozen {
-  background: transparent;
-  border: 1px dashed var(--text-2);
-  border-bottom: 0;
+.col--met {
+  background: var(--accent);
 }
 
-.col--now.col--met {
-  background: var(--accent);
+.col--light {
+  background: transparent;
+  border: 1px dashed var(--text-3);
+  border-bottom: 0;
 }
 
 .big-value {
@@ -1104,4 +1100,182 @@ a.row:active {
 .field-pair + .field,
 .field + .field-pair {
   margin-top: var(--s-5);
+}
+
+/* ---------- Övningskarusell ---------- */
+
+.carousel-wrap {
+  margin-inline: calc((var(--gutter) + var(--sal)) * -1) calc((var(--gutter) + var(--sar)) * -1);
+}
+
+.carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-card {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  padding-inline: calc(var(--gutter) + var(--sal)) calc(var(--gutter) + var(--sar));
+}
+
+.carousel-media {
+  display: block;
+  text-decoration: none;
+}
+
+.carousel-media .media-ph {
+  aspect-ratio: 16 / 10;
+}
+
+.carousel-body {
+  padding-top: var(--s-3);
+}
+
+.carousel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.carousel-name {
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.carousel-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: var(--s-3) 0 0;
+  border-block: 1px solid var(--line);
+}
+
+.carousel-stats > div {
+  padding: var(--s-3) 0;
+}
+
+.carousel-stats > div + div {
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line);
+}
+
+.carousel-stats dd {
+  margin: 2px 0 0;
+  font-size: var(--num-md);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.carousel-reps {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.carousel-today--up {
+  color: var(--accent-text);
+}
+
+.carousel-msg {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.carousel-msg--up {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-2);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--tap);
+}
+
+.dot span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  transition:
+    width var(--dur-med) var(--ease-out),
+    background-color var(--dur-med) var(--ease-out);
+}
+
+.dot[aria-selected='true'] span {
+  width: 18px;
+  background: var(--text);
+}
+
+/* ---------- Dagsform ---------- */
+
+.rating-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+
+.rating .seg button {
+  min-width: 0;
+  font-size: var(--fs-lg);
+}
+
+.form-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.week-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.link-btn {
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.carousel-sets {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
 }

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Equipment, Place, SessionId, Sex } from '../data/types'
+import type { Equipment, Place, SessionId, SessionsPerWeek, Sex } from '../data/types'
 
 /* ---------- Typer ---------- */
 
@@ -17,7 +17,8 @@ export interface Profile {
   heightCm: number
   startWeightKg: number
   goalWeightKg: number
-  sessionsPerWeek: 3 | 4
+  /** Veckomål – hur många pass användaren tror sig hinna. Programmet roterar oavsett. */
+  sessionsPerWeek: SessionsPerWeek
   equipment: Equipment[]
   dumbbells: Dumbbells | null
   kettlebellKg: number | null

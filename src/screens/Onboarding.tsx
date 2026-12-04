@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { CheckRow, NumberInput, TextInput } from '../components/form'
 import { Segmented, Wordmark, formatNumber } from '../components/ui'
-import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
+import { EQUIPMENT_LABEL, type Equipment, type SessionsPerWeek, type Sex } from '../data/types'
+import { SessionsPicker } from '../components/SessionsPicker'
 import { db, type Profile } from '../db/db'
 import { today } from '../logic/dates'
 import { defaultProfileExtras, suggestedStartWeight, weightedProgramExercises } from '../logic/program'
@@ -15,7 +16,7 @@ interface Draft {
   weightKg: number | null
   goalKg: number | null
   waistCm: number | null
-  sessionsPerWeek: 3 | 4
+  sessionsPerWeek: SessionsPerWeek
   equipment: Equipment[]
   dbMin: number | null
   dbMax: number | null
@@ -32,7 +33,7 @@ const EMPTY: Draft = {
   weightKg: null,
   goalKg: null,
   waistCm: null,
-  sessionsPerWeek: 4,
+  sessionsPerWeek: 3,
   equipment: [],
   dbMin: null,
   dbMax: null,
@@ -212,20 +213,11 @@ export function Onboarding() {
 
         {step === 'upplagg' && (
           <>
-            <h1 className="ob-title">Pass per vecka</h1>
+            <h1 className="ob-title">Hur mycket hinner du?</h1>
             <p className="ob-lead">
-              Programmet har fyra pass, A–D. Med tre pass i veckan roterar appen dem löpande, så ingen veckodag låses till ett visst pass.
+              Välj hur många pass du tror att du hinner en vanlig vecka. Programmets fyra pass, A–D, roterar löpande – missar du ett tar du bara nästa på tur. Du kan ändra när som helst.
             </p>
-            <Segmented<'3' | '4'>
-              block
-              label="Pass per vecka"
-              value={String(d.sessionsPerWeek) as '3' | '4'}
-              onChange={(v) => set({ sessionsPerWeek: v === '3' ? 3 : 4 })}
-              options={[
-                { value: '3', label: '3 pass' },
-                { value: '4', label: '4 pass' },
-              ]}
-            />
+            <SessionsPicker value={d.sessionsPerWeek} onChange={(v) => set({ sessionsPerWeek: v })} />
             <div className="rows" style={{ marginTop: 'var(--s-5)' }}>
               {PROGRAM.map((s) => (
                 <div className="row" key={s.id}>

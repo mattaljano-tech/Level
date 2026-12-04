@@ -87,25 +87,29 @@ export function GoalTrack({ start, goal, current }: { start: number; goal: numbe
   )
 }
 
-/** Veckomål som block: ett per pass */
+/** Veckans pass som block: ett per pass i målet, fler läggs till om du kör extra */
 export function WeekBlocks({ done, goal }: { done: number; goal: number }) {
+  const n = Math.max(goal, done)
   return (
-    <div className="blocks" role="img" aria-label={`${done} av ${goal} pass denna vecka`}>
-      {Array.from({ length: goal }, (_, i) => (
+    <div className={done >= goal ? 'blocks blocks--met' : 'blocks'} role="img" aria-label={`${done} pass denna vecka`}>
+      {Array.from({ length: n }, (_, i) => (
         <span key={i} className={i < done ? 'block block--on' : 'block'} />
       ))}
     </div>
   )
 }
 
-/** Staplar per vecka: höjd = pass/mål. Nådd vecka fylld, frysvecka streckad. */
-export function WeekColumns({ weeks, goal, frozen = [] }: { weeks: { start: string; count: number }[]; goal: number; frozen?: string[] }) {
+/**
+ * Staplar per vecka. Höjd = pass i förhållande till målet.
+ * Tränad vecka i textfärg, vecka där målet nåddes i accent (en bonus), lätt vecka streckad.
+ */
+export function WeekColumns({ weeks, goal, light = [] }: { weeks: { start: string; count: number }[]; goal: number; light?: string[] }) {
   return (
     <div className="cols" role="img" aria-label={`Pass per vecka de senaste ${weeks.length} veckorna`}>
-      {weeks.map((w, i) => {
-        const h = Math.min(1, w.count / goal)
-        const met = w.count >= goal
-        const cls = ['col', met && 'col--met', frozen.includes(w.start) && 'col--frozen', i === weeks.length - 1 && 'col--now'].filter(Boolean).join(' ')
+      {weeks.map((w) => {
+        const isLight = light.includes(w.start) && w.count === 0
+        const h = isLight ? 0.5 : Math.min(1, w.count / goal)
+        const cls = ['col', w.count > 0 && 'col--on', w.count >= goal && 'col--met', isLight && 'col--light'].filter(Boolean).join(' ')
         return (
           <span key={w.start} className="col-slot">
             <span className={cls} style={{ height: `${Math.max(h, 0.06) * 100}%` }} />

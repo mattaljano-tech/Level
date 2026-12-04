@@ -202,11 +202,11 @@ export function CountUp({
 
 /* ---------- Platshållare för övningsmedia ---------- */
 
-export function MediaPlaceholder({ name, muscles }: { name: string; muscles: string }) {
+export function MediaPlaceholder({ name, muscles, showName = true }: { name: string; muscles: string; showName?: boolean }) {
   return (
-    <div className="media-ph" role="img" aria-label={`${name}, animation kommer senare`}>
+    <div className="media-ph" role="img" aria-label={`${name}, bild kommer senare`}>
       <span className="label">{muscles}</span>
-      <span className="media-ph-name">{name}</span>
+      {showName && <span className="media-ph-name">{name}</span>}
     </div>
   )
 }

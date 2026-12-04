@@ -5,6 +5,7 @@ import { Row, Section, Segmented } from '../components/ui'
 import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
 import { db, type Profile } from '../db/db'
 import { backupFileName, deleteAll, exportAll, importAll } from '../db/backup'
+import { SessionsPicker } from '../components/SessionsPicker'
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { useSettings, type NavPlacement, type ThemePref } from '../settings'
@@ -52,17 +53,9 @@ export function Installningar() {
 
       <Section title="Träning">
         <div className="field">
-          <span className="field-label">Pass per vecka</span>
-          <Segmented<'3' | '4'>
-            block
-            label="Pass per vecka"
-            value={String(p.sessionsPerWeek) as '3' | '4'}
-            onChange={(v) => save({ sessionsPerWeek: v === '3' ? 3 : 4 })}
-            options={[
-              { value: '3', label: '3 pass' },
-              { value: '4', label: '4 pass' },
-            ]}
-          />
+          <span className="field-label">Veckomål</span>
+          <SessionsPicker value={p.sessionsPerWeek} onChange={(v) => save({ sessionsPerWeek: v })} />
+          <p className="field-hint">Det du tror att du hinner en vanlig vecka. Programmet roterar oavsett.</p>
         </div>
         <div className="field field-pair">
           <NumberInput label="Viktsteg överkropp" unit="kg" value={p.stepUpperKg} onChange={(v) => ok(v, 0.5, 10) && save({ stepUpperKg: v })} />
