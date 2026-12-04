@@ -27,7 +27,7 @@ export function Pass() {
   const workouts = useLive(() => db.workouts.toArray(), [])
   const sets = useLive(() => db.sets.toArray(), [])
 
-  if (active === undefined || !workouts || !sets) return null
+  if (active === undefined || !workouts || !sets) return <p className="muted small" style={{ paddingTop: 'var(--s-6)', textAlign: 'center' }}>Laddar…</p>
 
   if (sub?.startsWith('klar/')) {
     const w = workouts.find((x) => x.id === Number(sub.slice(5)))

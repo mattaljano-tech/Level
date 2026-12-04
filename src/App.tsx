@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { Intro } from './components/Intro'
 import { Nav } from './components/Nav'
 import { UpdateToast } from './components/UpdateToast'
+import { ErrorToast } from './components/ErrorToast'
 import { db } from './db/db'
 import { useLive } from './hooks/useLive'
 import { ProfileProvider } from './profile'
@@ -37,11 +39,26 @@ export function App() {
   // undefined = laddar, null = ingen profil ännu
   const profile = useLive(() => db.profile.get('me').then((p) => p ?? null))
 
+  // Självläkning: ett pågående pass som pekar på ett pass som saknas eller redan är avslutat rensas
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const active = (await db.kv.get('active'))?.value as { workoutId?: number } | undefined
+        if (!active) return
+        const w = active.workoutId != null ? await db.workouts.get(active.workoutId) : undefined
+        if (!w || w.endedAt) await db.kv.delete('active')
+      } catch (e) {
+        console.error('[LEVEL] självläkning', e)
+      }
+    })()
+  }, [])
+
   // Öppningsanimationen ligger utanför grenarna så den inte startas om när profilen laddats
   return (
     <>
       <Intro />
       <UpdateToast />
+      <ErrorToast />
       <div className="status-band" aria-hidden />
       {profile === undefined ? null : profile === null ? (
         <Onboarding />

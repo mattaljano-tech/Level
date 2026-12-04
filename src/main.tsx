@@ -14,8 +14,12 @@ import './styles/base.css'
 import './styles/app.css'
 
 import { App } from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { installGlobalErrorHandlers } from './logic/errors'
 import { SettingsProvider } from './settings'
 import { handleRedirect } from './logic/spotify'
+
+installGlobalErrorHandlers()
 
 // Kommer användaren tillbaka från Spotify byts koden mot token innan appen ritas
 handleRedirect()
@@ -25,9 +29,11 @@ handleRedirect()
   .finally(() => {
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
-        <SettingsProvider>
-          <App />
-        </SettingsProvider>
+        <ErrorBoundary>
+          <SettingsProvider>
+            <App />
+          </SettingsProvider>
+        </ErrorBoundary>
       </StrictMode>,
     )
   })
