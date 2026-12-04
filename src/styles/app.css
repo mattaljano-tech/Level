@@ -1158,8 +1158,8 @@ a.row:active {
 .deck-stamp {
   position: absolute;
   z-index: 2;
-  top: var(--s-5);
-  left: var(--s-5);
+  top: 64px;
+  right: var(--s-5);
   padding: 2px var(--s-3);
   border: 2px solid var(--accent);
   border-radius: 6px;
@@ -1169,8 +1169,18 @@ a.row:active {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transform: rotate(-10deg);
+  transform: rotate(10deg);
   pointer-events: none;
+}
+
+.deck-card--enter {
+  animation: deck-enter 280ms var(--ease-out);
+}
+
+@keyframes deck-enter {
+  from {
+    transform: translateX(-110%) rotate(-6deg);
+  }
 }
 
 .deck-card {

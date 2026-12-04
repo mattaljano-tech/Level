@@ -145,14 +145,15 @@ function ExerciseCard({ slot, exercise, target, step, index, total, interactive 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Kortlek med dagens övningar. Svep höger (som Tinder) när övningen är klar
- * så kommer nästa. Vertikal scroll fungerar som vanligt på kortet.
+ * Kortlek med dagens övningar. Svep vänster när övningen är klar så kommer nästa,
+ * svep höger för att backa. Vertikal scroll fungerar som vanligt på kortet.
  */
 export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem[]; done: number; onDone: () => void; onUndo: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x0: number; y0: number; dx: number; axis: 'x' | 'y' | null; t0: number } | null>(null)
   const [dx, setDx] = useState(0)
   const [leaving, setLeaving] = useState(false)
+  const [entering, setEntering] = useState(false)
 
   const current = done < items.length ? items[done] : null
   const next = done + 1 < items.length ? items[done + 1] : null
@@ -165,12 +166,22 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
       return
     }
     setLeaving(true)
-    setDx(window.innerWidth * 1.2)
+    setDx(-window.innerWidth * 1.2)
     window.setTimeout(() => {
       setLeaving(false)
       setDx(0)
       onDone()
     }, 260)
+  }
+
+  const back = () => {
+    if (done === 0) return
+    setDx(0)
+    onUndo()
+    if (!reducedMotion()) {
+      setEntering(true)
+      window.setTimeout(() => setEntering(false), 280)
+    }
   }
 
   const onPointerDown = (e: RPointerEvent) => {
@@ -189,8 +200,8 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
       if (d.axis === 'x') cardRef.current?.setPointerCapture(e.pointerId)
     }
     if (d.axis !== 'x') return
-    // Höger följer fingret, vänster gör motstånd
-    d.dx = mx > 0 ? mx : mx * 0.25
+    // Vänster följer fingret (klar). Höger backar – med motstånd om det inte finns något att backa till.
+    d.dx = mx < 0 ? mx : done > 0 ? mx * 0.6 : mx * 0.2
     setDx(d.dx)
   }
 
@@ -200,7 +211,8 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
     if (!d || d.id !== e.pointerId || d.axis !== 'x') return
     const w = cardRef.current?.offsetWidth ?? 320
     const velocity = d.dx / Math.max(1, performance.now() - d.t0)
-    if (d.dx > w * 0.33 || (d.dx > 40 && velocity > 0.6)) complete()
+    if (d.dx < -w * 0.33 || (d.dx < -40 && velocity < -0.6)) complete()
+    else if (done > 0 && (d.dx > w * 0.25 || (d.dx > 30 && velocity > 0.6))) back()
     else setDx(0)
   }
 
@@ -216,7 +228,7 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
     )
   }
 
-  const progress = Math.min(1, Math.max(0, dx / 140))
+  const progress = Math.min(1, Math.max(0, -dx / 140))
   const dragging = drag.current?.axis === 'x'
 
   return (
@@ -229,7 +241,7 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
         )}
         <div
           ref={cardRef}
-          className={dragging ? 'deck-card deck-card--drag' : 'deck-card'}
+          className={['deck-card', dragging && 'deck-card--drag', entering && 'deck-card--enter'].filter(Boolean).join(' ')}
           style={{ transform: `translateX(${dx}px) rotate(${dx / 28}deg)` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -244,10 +256,7 @@ export function SwipeDeck({ items, done, onDone, onUndo }: { items: CarouselItem
         </div>
       </div>
       <div className="deck-actions">
-        <button type="button" className="link-btn" onClick={onUndo} disabled={done === 0}>
-          Föregående
-        </button>
-        <span className="small muted">Svep höger när du är klar</span>
+        <span className="small muted">{done === 0 ? 'Svep vänster när du är klar' : 'Vänster: klar · höger: backa'}</span>
         <button type="button" className="btn btn--secondary deck-done-btn" onClick={complete}>
           Klar
         </button>
