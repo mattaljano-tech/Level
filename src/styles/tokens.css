@@ -31,8 +31,10 @@
   --s-7: 48px;
 
   --gutter: 20px;
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-sm: 4px;   /* taggar, staplar */
+  --radius-md: 8px;   /* knappar och fält */
+  --radius-lg: 16px;  /* kort */
+  --radius-xl: 20px;  /* övningskortet */
   --tap: 44px;
 
   --nav-h: 60px;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Pause, Play } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
 import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
-import { CountUp, Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
+import { Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
 import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
@@ -200,7 +200,7 @@ export function Hem() {
         <button type="button" className="strip-cell" onClick={() => scrollToId('vikt')} aria-label="Visa vikt">
           <span className="label">Din vikt</span>
           <span className="strip-value num">
-            {avgNow == null ? '–' : animate ? <CountUp value={avgNow} from={profile.startWeightKg} decimals={1} duration={900} /> : formatNumber(avgNow, 1)}
+            {avgNow == null ? '–' : formatNumber(avgNow, 1)}
             <span className="kpi-unit">kg</span>
           </span>
           <span className="strip-sub">{rateText(rate)}</span>
@@ -225,7 +225,7 @@ export function Hem() {
             <Wordmark size={96} className="watermark done-mark" />
             <span className="label">Pass {done} klart{thisWeek > 0 ? ` · ${thisWeek} av ${goal} den här veckan` : ''}</span>
             <h1 className="finale-title" style={{ marginTop: 4 }}>
-              Bra jobbat, {profile.name}!
+              Bra jobbat, {profile.name}
             </h1>
             {highlights.length > 0 ? (
               <ul className="done-highlights">
@@ -422,7 +422,7 @@ export function Hem() {
         <div className="panel">
           <div className="label">Veckor i rad</div>
           <div className="big-value big-value--md">
-            {animate ? <CountUp value={streak} from={0} duration={700} /> : streak}
+            {streak}
             <span className="kpi-unit">{streak === 1 ? 'vecka' : 'veckor'}</span>
           </div>
           <WeekColumns weeks={weeks} goal={goal} light={lightWeeks} />
