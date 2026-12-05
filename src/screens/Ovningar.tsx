@@ -1,26 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { CaretRight } from '@phosphor-icons/react'
 import { Row, Section, Segmented } from '../components/ui'
-import { EXERCISE_LIST } from '../data/exercises'
-import { MUSCLE_GROUPS, type MuscleGroup, type Place } from '../data/types'
-import { canDoAtHome, usageOf } from '../logic/program'
+import { MUSCLE_GROUPS, type Place } from '../data/types'
+import { usageOf } from '../logic/program'
+import { browseList, getBrowse, setBrowse, useBrowse } from '../logic/exerciseBrowse'
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { plainOf } from '../data/plain'
 
 export function Ovningar() {
   const profile = useProfile()
-  const [filter, setFilter] = useState<MuscleGroup | 'Alla'>('Alla')
-  const [place, setPlace] = useState<Place>('gym')
+  // Valen ligger kvar när man öppnar en övning och går tillbaka
+  const [filter, setFilter] = useBrowse('filter')
+  const [place, setPlace] = useBrowse('place')
 
-  const list = useMemo(() => {
-    return EXERCISE_LIST.filter((ex) => {
-      if (filter !== 'Alla' && ex.group !== filter) return false
-      const uses = usageOf(ex.id)
-      if (place === 'gym') return uses.some((u) => u.role !== 'hemma') || ex.home === null
-      return canDoAtHome(ex, profile.equipment)
-    }).sort((a, b) => a.name.localeCompare(b.name, 'sv'))
-  }, [filter, place, profile.equipment])
+  const list = useMemo(() => browseList(filter, place, profile.equipment), [filter, place, profile.equipment])
+
+  // Tillbaka på samma ställe i listan som när man öppnade övningen
+  useEffect(() => {
+    const y = getBrowse().scrollY
+    if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y))
+  }, [])
 
   return (
     <>
@@ -59,6 +59,7 @@ export function Ovningar() {
               <Row
                 key={ex.id}
                 href={href('ovningar', ex.id)}
+                onClick={() => setBrowse({ scrollY: window.scrollY })}
                 title={ex.name}
                 sub={[plainOf(ex.id) ?? ex.group, where].filter(Boolean).join(' · ')}
                 end={<CaretRight size={18} aria-hidden />}
