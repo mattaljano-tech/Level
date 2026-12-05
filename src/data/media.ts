@@ -39,6 +39,14 @@ const WITH_MEDIA: Record<string, Sex[]> = {
   'kb-swings': ['man', 'kvinna'],
   'gobletknaboj-kb': ['man', 'kvinna'],
   'enbens-marklyft': ['man', 'kvinna'],
+  'sidolyft-band': ['man', 'kvinna'],
+  'axelpress-band': ['man', 'kvinna'],
+  bandrodd: ['man', 'kvinna'],
+  'facepulls-band': ['man', 'kvinna'],
+  'latsdrag-band': ['man', 'kvinna'],
+  'pallof-band': ['man', 'kvinna'],
+  'hantelpress-golv': ['man', 'kvinna'],
+  frontboj: ['man', 'kvinna'],
 }
 
 export interface ExerciseMedia {
