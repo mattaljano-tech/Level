@@ -132,7 +132,7 @@ export function Row({
   )
   if (href)
     return (
-      <a className="row" href={href}>
+      <a className="row" href={href} onClick={onClick}>
         {content}
       </a>
     )

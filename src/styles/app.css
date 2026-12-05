@@ -3754,3 +3754,95 @@ a.row:active {
 .wheel-pair > .field {
   margin: 0;
 }
+
+/* ---------- Övning: svep mellan övningar ---------- */
+
+.ex-swipe {
+  touch-action: pan-y;
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.ex-swipe--drag {
+  transition: none;
+}
+
+.ex-swipe--from-right {
+  animation: ex-in-right 220ms var(--ease-out);
+}
+
+.ex-swipe--from-left {
+  animation: ex-in-left 220ms var(--ease-out);
+}
+
+@keyframes ex-in-right {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+
+@keyframes ex-in-left {
+  from {
+    transform: translateX(-48px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-swipe,
+  .ex-swipe--from-right,
+  .ex-swipe--from-left {
+    animation: none;
+    transition: none;
+  }
+}
+
+.ex-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.ex-pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-6);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.ex-pager-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ex-pager-btn--next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.ex-pager-btn:disabled {
+  opacity: 0.3;
+}
+
+.ex-pager-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.ex-pager-count {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

@@ -24,7 +24,7 @@ function Screen() {
     case 'pass':
       return sub === 'kondition' ? <Kondition /> : <Pass />
     case 'ovningar':
-      return sub ? <OvningDetalj id={sub} /> : <Ovningar />
+      return sub ? <OvningDetalj key={sub} id={sub} /> : <Ovningar />
     case 'analys':
       return <Analys />
     case 'installningar':
