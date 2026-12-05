@@ -3649,3 +3649,108 @@ a.row:active {
   object-fit: cover;
   background: #0c0c0d;
 }
+
+/* ---------- Sifferhjul (kodlås) – onboarding ---------- */
+
+.digitwheel {
+  --wheel-item: 52px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+/* Markeringen i mitten – det valda värdet läses här */
+.digitwheel-band {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: var(--wheel-item);
+  transform: translateY(-50%);
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.wheel {
+  position: relative;
+  width: 40px;
+  height: calc(var(--wheel-item) * 3);
+  padding-block: var(--wheel-item);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+  border-radius: 6px;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.wheel-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--wheel-item);
+  scroll-snap-align: center;
+  font-family: var(--font-num);
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  transition: color 120ms;
+}
+
+.wheel-item--on {
+  color: var(--text);
+}
+
+.wheel-item--dim.wheel-item--on {
+  color: var(--text-3);
+}
+
+.digitwheel-sep {
+  position: relative;
+  font-family: var(--font-num);
+  font-size: 2.25rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.digitwheel-unit {
+  position: relative;
+  margin-left: 4px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.wheel-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  margin-block: var(--s-5);
+}
+
+.wheel-pair > .field {
+  margin: 0;
+}

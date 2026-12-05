@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CheckRow, NumberInput, TextInput } from '../components/form'
+import { DigitWheel } from '../components/DigitWheel'
 import { Segmented, Wordmark, formatNumber } from '../components/ui'
 import { EQUIPMENT_LABEL, type Equipment, type SessionsPerWeek, type Sex } from '../data/types'
 import { SessionsPicker } from '../components/SessionsPicker'
@@ -21,6 +22,8 @@ interface Draft {
   dbMin: number | null
   dbMax: number | null
   kettlebellKg: number | null
+  /** Vilka hjul användaren själv har rört – de andra följer förvalen */
+  touched: Partial<Record<'heightCm' | 'weightKg' | 'goalKg', true>>
   /** Visa listan med startvikter – annars används appens förslag rakt av */
   ownWeights: boolean
   weights: Record<string, number | null>
@@ -29,19 +32,30 @@ interface Draft {
 const EMPTY: Draft = {
   name: '',
   sex: null,
-  age: null,
-  heightCm: null,
-  weightKg: null,
-  goalKg: null,
+  // Förval i mitten av målgruppen – man rullar en bit i stället för att skriva
+  age: 40,
+  heightCm: 172,
+  weightKg: 85,
+  goalKg: 77,
   waistCm: null,
   sessionsPerWeek: 3,
   equipment: [],
   dbMin: null,
   dbMax: null,
   kettlebellKg: null,
+  touched: {},
   ownWeights: false,
   weights: {},
 }
+
+/** Förval per kön, så att hjulen oftast bara behöver rullas lite */
+const DEFAULTS: Record<Sex, { heightCm: number; weightKg: number }> = {
+  kvinna: { heightCm: 166, weightKg: 78 },
+  man: { heightCm: 180, weightKg: 92 },
+}
+
+/** Föreslagen målvikt: ungefär 8 % lägre, avrundat till hela kilo */
+const suggestGoal = (kg: number) => Math.round(kg * 0.92)
 
 const STEPS = ['intro', 'om', 'vikt', 'upplagg', 'utrustning', 'startvikter'] as const
 type Step = (typeof STEPS)[number]
@@ -172,7 +186,7 @@ export function Onboarding() {
         {step === 'om' && (
           <>
             <h1 className="ob-title">Om dig</h1>
-            <p className="ob-lead">Kön, ålder och längd används för att räkna energibehov och föreslå startvikter.</p>
+            <p className="ob-lead">Kön, ålder och längd används för att räkna energibehov och föreslå startvikter. Rulla siffrorna upp eller ned.</p>
             <TextInput label="Namn" value={d.name} onChange={(v) => set({ name: v })} autoComplete="given-name" error={err('name')} />
             <div className="field">
               <span className="field-label">Kön</span>
@@ -180,7 +194,19 @@ export function Onboarding() {
                 block
                 label="Kön"
                 value={d.sex ?? ('' as Sex)}
-                onChange={(v) => set({ sex: v })}
+                onChange={(v) =>
+                  setD((p) => {
+                    const def = DEFAULTS[v]
+                    const weightKg = p.touched.weightKg ? p.weightKg : def.weightKg
+                    return {
+                      ...p,
+                      sex: v,
+                      heightCm: p.touched.heightCm ? p.heightCm : def.heightCm,
+                      weightKg,
+                      goalKg: p.touched.goalKg || weightKg == null ? p.goalKg : suggestGoal(weightKg),
+                    }
+                  })
+                }
                 options={[
                   { value: 'kvinna', label: 'Kvinna' },
                   { value: 'man', label: 'Man' },
@@ -188,9 +214,17 @@ export function Onboarding() {
               />
               {err('sex') && <p className="field-error">{err('sex')}</p>}
             </div>
-            <div className="field field-pair">
-              <NumberInput label="Ålder" unit="år" decimals={0} value={d.age} onChange={(v) => set({ age: v })} error={err('age')} />
-              <NumberInput label="Längd" unit="cm" decimals={0} value={d.heightCm} onChange={(v) => set({ heightCm: v })} error={err('heightCm')} />
+            <div className="wheel-pair">
+              <DigitWheel label="Ålder" unit="år" min={16} max={90} value={d.age ?? 40} onChange={(v) => set({ age: v })} error={err('age')} />
+              <DigitWheel
+                label="Längd"
+                unit="cm"
+                min={120}
+                max={230}
+                value={d.heightCm ?? 172}
+                onChange={(v) => set({ heightCm: v, touched: { ...d.touched, heightCm: true } })}
+                error={err('heightCm')}
+              />
             </div>
           </>
         )}
@@ -199,9 +233,34 @@ export function Onboarding() {
           <>
             <h1 className="ob-title">Vikt och mål</h1>
             <p className="ob-lead">Appen visar alltid snittet för 7 dagar, så enstaka vägningar spelar mindre roll.</p>
-            <div className="field-pair">
-              <NumberInput label="Nuvarande vikt" unit="kg" value={d.weightKg} onChange={(v) => set({ weightKg: v })} error={err('weightKg')} />
-              <NumberInput label="Målvikt" unit="kg" value={d.goalKg} onChange={(v) => set({ goalKg: v })} error={err('goalKg')} />
+            <div className="wheel-pair">
+              <DigitWheel
+                label="Nuvarande vikt"
+                unit="kg"
+                decimals={1}
+                min={35}
+                max={250}
+                value={d.weightKg ?? 85}
+                onChange={(v) =>
+                  set({
+                    weightKg: v,
+                    // Målvikten följer med tills man själv har rört den
+                    goalKg: d.touched.goalKg ? d.goalKg : suggestGoal(v),
+                    touched: { ...d.touched, weightKg: true },
+                  })
+                }
+                error={err('weightKg')}
+              />
+              <DigitWheel
+                label="Målvikt"
+                unit="kg"
+                decimals={1}
+                min={35}
+                max={250}
+                value={d.goalKg ?? 77}
+                onChange={(v) => set({ goalKg: v, touched: { ...d.touched, goalKg: true } })}
+                error={err('goalKg')}
+              />
             </div>
             {pace && !err('goalKg') && <p className="field-hint">Rimlig takt för dig: {pace}.</p>}
             <div className="field">
