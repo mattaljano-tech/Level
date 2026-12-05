@@ -1,7 +1,7 @@
 {
   "name": "level",
   "private": true,
-  "version": "0.19.3",
+  "version": "0.19.4",
   "type": "module",
   "description": "LEVEL – styrketräning för viktnedgång. PWA, all data lokalt.",
   "scripts": {
