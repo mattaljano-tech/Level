@@ -224,7 +224,7 @@ export function Hem() {
           <div className="done-card">
             <Wordmark size={96} className="watermark done-mark" />
             <span className="label">Pass {done} klart{thisWeek > 0 ? ` · ${thisWeek} av ${goal} den här veckan` : ''}</span>
-            <h1 className="finale-title" style={{ marginTop: 4 }}>
+            <h1 className="finale-title" style={{ marginTop: 'var(--s-1)' }}>
               Bra jobbat, {profile.name}
             </h1>
             {highlights.length > 0 ? (
@@ -359,7 +359,7 @@ export function Hem() {
               finale={
                 <div className="finale">
                   <span className="label">Valfri avslutning · 6–8 min</span>
-                  <a className="finale-title" href={href('ovningar', finisher.id)} style={{ display: 'block', textDecoration: 'none', marginTop: 4 }}>
+                  <a className="finale-title" href={href('ovningar', finisher.id)} style={{ display: 'block', textDecoration: 'none', marginTop: 'var(--s-1)' }}>
                     {finisher.name}
                   </a>
                   <p className="small muted" style={{ margin: 'var(--s-2) 0 var(--s-4)' }}>

@@ -2533,7 +2533,7 @@ a.row:active {
 .intro-v {
   transform-box: fill-box;
   transform-origin: 20% 100%;
-  animation: intro-lift 620ms cubic-bezier(0.3, 1.4, 0.5, 1) 160ms both;
+  animation: intro-lift 620ms var(--ease-out) 160ms both;
 }
 
 .intro-bar {
@@ -3421,7 +3421,7 @@ a.row:active {
 
 .done-highlights li {
   position: relative;
-  padding: 6px 0 6px 22px;
+  padding: var(--s-2) 0 var(--s-2) var(--s-5);
   font-size: var(--fs-md);
   font-weight: 500;
 }
@@ -3430,7 +3430,7 @@ a.row:active {
   content: '';
   position: absolute;
   left: 2px;
-  top: 13px;
+  top: 15px;
   width: 10px;
   height: 6px;
   border-left: 2px solid var(--accent);
