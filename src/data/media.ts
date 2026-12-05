@@ -18,6 +18,9 @@ const WITH_MEDIA: Record<string, Sex[]> = {
   gobletknaboj: ['man', 'kvinna'],
   'hantelpress-axlar': ['man', 'kvinna'],
   'gaende-utfall': ['man', 'kvinna'],
+  bankpress: ['man', 'kvinna'],
+  'lutande-hantelpress': ['man', 'kvinna'],
+  'hip-thrust': ['man', 'kvinna'],
 }
 
 export interface ExerciseMedia {
