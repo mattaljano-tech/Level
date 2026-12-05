@@ -68,7 +68,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   min-width: var(--tap);
   min-height: var(--nav-h);
   color: var(--text-3);
@@ -137,9 +137,8 @@
 
 .label {
   font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--text-2);
 }
 
@@ -209,7 +208,7 @@
 .kpi-value {
   display: flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 4px;
   margin-top: 2px;
   font-family: var(--font-num);
   font-size: var(--num-md);
@@ -327,7 +326,7 @@
 .seg button[aria-checked='true'] {
   background: var(--text);
   color: var(--bg);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .seg--block {
@@ -417,7 +416,7 @@ a.row:active {
   width: 30px;
   height: 30px;
   border: 1.5px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -565,7 +564,7 @@ a.row:active {
 }
 
 .empty-title {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .empty p + p {
@@ -598,7 +597,7 @@ a.row:active {
 .chip[aria-pressed='true'] {
   border-color: var(--text);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ---------- Formulär ---------- */
@@ -611,7 +610,7 @@ a.row:active {
   display: block;
   margin-bottom: var(--s-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
 }
 
@@ -624,7 +623,7 @@ a.row:active {
 
 .field-error {
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .input {
@@ -711,7 +710,7 @@ a.row:active {
 }
 
 .check-row-extra {
-  padding: 0 0 var(--s-4) 42px;
+  padding: 0 0 var(--s-4) 40px;
 }
 
 /* ---------- Onboarding ---------- */
@@ -921,14 +920,14 @@ a.row:active {
 .goal-track {
   position: relative;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
 .goal-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   transition: width 600ms var(--ease-out);
 }
@@ -955,20 +954,20 @@ a.row:active {
 
 .goal-left {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .blocks {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 3px;
+  gap: 4px;
   height: 28px;
   margin-top: var(--s-3);
 }
 
 .block {
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
@@ -984,7 +983,7 @@ a.row:active {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 3px;
+  gap: 4px;
   height: 28px;
   margin-top: var(--s-3);
   border-bottom: 1px solid var(--line-strong);
@@ -1084,9 +1083,8 @@ a.row:active {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--text-2);
 }
 
@@ -1117,7 +1115,7 @@ a.row:active {
   grid-area: 1 / 1;
   padding: var(--s-3);
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
   touch-action: pan-y;
   user-select: none;
@@ -1151,7 +1149,7 @@ a.row:active {
   top: var(--s-3);
   right: var(--s-3);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
 }
 
@@ -1162,11 +1160,11 @@ a.row:active {
   right: var(--s-5);
   padding: 2px var(--s-3);
   border: 2px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   color: var(--accent-text);
   font-family: var(--font-num);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   transform: rotate(10deg);
@@ -1209,7 +1207,7 @@ a.row:active {
   margin-top: var(--s-4);
   padding: var(--s-5) var(--s-4);
   border: 1px dashed var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   text-align: center;
 }
 
@@ -1307,7 +1305,7 @@ a.row:active {
 
 .carousel-msg--up {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .dots {
@@ -1326,7 +1324,7 @@ a.row:active {
 .dot span {
   width: 6px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--line-strong);
   transition:
     width var(--dur-med) var(--ease-out),
@@ -1406,7 +1404,7 @@ a.row:active {
   margin-left: var(--s-2);
   font-family: var(--font-body);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-2);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1541,7 +1539,7 @@ a.row:active {
 }
 
 .swap .row[aria-current='true'] .row-title {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .setgroup {
@@ -1766,7 +1764,7 @@ a.row:active {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ---------- Personbästa ---------- */
@@ -1829,7 +1827,7 @@ a.row:active {
   margin-top: var(--s-1);
   font-family: var(--font-num);
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -1844,7 +1842,7 @@ a.row:active {
 }
 
 .interval-done {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ---------- Kompakt övningskort ---------- */
@@ -1882,7 +1880,7 @@ a.row:active {
   width: 72px;
   height: 72px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   text-decoration: none;
 }
@@ -1950,7 +1948,7 @@ a.row:active {
 }
 
 .setdot-sub {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: var(--fs-xs);
   color: var(--text-2);
 }
@@ -2024,7 +2022,7 @@ a.row:active {
 .finale {
   padding: var(--s-4);
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
 }
 
@@ -2040,7 +2038,7 @@ a.row:active {
   margin-top: var(--s-4);
   padding: var(--s-4);
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 
 .done-card .kpis {
@@ -2059,7 +2057,7 @@ a.row:active {
   margin: 0 12px -12px auto;
   padding: var(--s-2) var(--s-3);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg);
   white-space: nowrap;
   overflow: hidden;
@@ -2072,7 +2070,7 @@ a.row:active {
 .deck-next-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .deck-next-meta {
@@ -2122,7 +2120,7 @@ a.row:active {
 .deck-ghost {
   grid-area: 1 / 1;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
   filter: brightness(0.66);
   transition: transform 260ms var(--ease-out);
@@ -2353,7 +2351,7 @@ a.row:active {
 
 .heat-grid {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
 }
 
@@ -2366,7 +2364,7 @@ a.row:active {
 .heat-cell {
   height: 22px;
   min-width: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
@@ -2455,7 +2453,7 @@ a.row:active {
 
 .spotify-title {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .spotify-artist {
@@ -2535,7 +2533,7 @@ a.row:active {
 .intro-v {
   transform-box: fill-box;
   transform-origin: 20% 100%;
-  animation: intro-lift 620ms cubic-bezier(0.3, 1.4, 0.5, 1) 160ms both;
+  animation: intro-lift 620ms var(--ease-out) 160ms both;
 }
 
 .intro-bar {
@@ -2608,53 +2606,14 @@ a.row:active {
 /* ---------- Startsidan glider in ---------- */
 
 .enter {
-  animation: enter-up 520ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+  animation: enter-up 320ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
 @keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-.enter .spark-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw-line 1100ms var(--ease-out) 300ms forwards;
-}
-
-@keyframes draw-line {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.enter .goal-fill {
-  animation: goal-grow 900ms var(--ease-out) 400ms both;
-}
-
-.enter .goal-mark {
-  animation: enter-up 400ms var(--ease-out) 900ms both;
-}
-
-@keyframes goal-grow {
-  from {
-    width: 0;
-  }
-}
-
-.enter .block--on,
-.enter .col {
-  transform-origin: bottom;
-  animation: grow-y 500ms var(--ease-out) both;
-  animation-delay: calc(400ms + var(--j, 0) * 50ms);
-}
-
-@keyframes grow-y {
-  from {
-    transform: scaleY(0);
+    transform: translateY(8px);
   }
 }
 
@@ -2791,7 +2750,7 @@ a.row:active {
 .strip-value {
   display: flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 4px;
   margin-top: 2px;
   font-size: var(--num-md);
   font-weight: 600;
@@ -2801,8 +2760,8 @@ a.row:active {
 .strip-sub {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-top: 6px;
+  gap: 4px;
+  margin-top: var(--s-2);
   font-size: var(--fs-xs);
   color: var(--text-2);
   white-space: nowrap;
@@ -2862,7 +2821,7 @@ a.row:active {
 /* Det enda stället i appen med skugga: korten ska kännas som något man kan ta i */
 .deck-card {
   border: 1px solid var(--card-edge);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background: var(--card);
   box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   padding: var(--s-4);
@@ -2878,7 +2837,7 @@ a.row:active {
 .deck-stack--pile .deck-ghost {
   background: var(--card-behind-2);
   border-color: var(--card-edge);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   filter: none;
   box-shadow: var(--card-shadow);
 }
@@ -2963,7 +2922,7 @@ a.row:active {
 }
 
 .hero-last {
-  margin-top: 6px;
+  margin-top: var(--s-2);
   font-size: var(--fs-xs);
   color: var(--text-2);
 }
@@ -3095,7 +3054,7 @@ a.row:active {
 
 .card-more strong {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .card-more .link-btn {
@@ -3174,7 +3133,7 @@ a.row:active {
 
 .strip--two .blocks {
   height: 12px;
-  margin-top: 10px;
+  margin-top: var(--s-3);
 }
 
 .deck:not(:has(.deck-next)) .deck-stack {
@@ -3330,7 +3289,7 @@ a.row:active {
 
 .hero-pencil {
   align-self: center;
-  margin-left: 6px;
+  margin-left: var(--s-2);
   color: var(--text-2);
 }
 
@@ -3462,7 +3421,7 @@ a.row:active {
 
 .done-highlights li {
   position: relative;
-  padding: 6px 0 6px 22px;
+  padding: var(--s-2) 0 var(--s-2) var(--s-5);
   font-size: var(--fs-md);
   font-weight: 500;
 }
@@ -3471,7 +3430,7 @@ a.row:active {
   content: '';
   position: absolute;
   left: 2px;
-  top: 13px;
+  top: 15px;
   width: 10px;
   height: 6px;
   border-left: 2px solid var(--accent);
@@ -3677,7 +3636,7 @@ a.row:active {
   border-top: 2px solid var(--accent);
   border-bottom: 2px solid var(--accent);
   background: var(--accent-soft);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   pointer-events: none;
 }
 
@@ -3692,7 +3651,7 @@ a.row:active {
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   outline: none;
   touch-action: pan-y;
 }
