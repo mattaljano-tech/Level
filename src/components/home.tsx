@@ -11,6 +11,7 @@ import { CheckRow, parseNum } from './form'
 import { formatNumber } from './ui'
 import { exerciseMedia } from '../data/media'
 import { useProfile } from '../profile'
+import { DigitWheel } from './DigitWheel'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
 
@@ -652,12 +653,7 @@ export function SwipeDeck({
 export function WeighIn({ date, todayKg, lastKg }: { date: string; todayKg: number | null; lastKg: number | null }) {
   const [open, setOpen] = useState(false)
   const [v, setV] = useState(todayKg ?? lastKg ?? 80)
-  const [text, setText] = useState(kg1(v))
-  const set = (n: number) => {
-    const r = Math.max(30, Math.round(n * 10) / 10)
-    setV(r)
-    setText(kg1(r))
-  }
+  const set = (n: number) => setV(Math.max(30, Math.round(n * 10) / 10))
   if (!open) {
     return (
       <div className="weighin">
@@ -684,30 +680,9 @@ export function WeighIn({ date, todayKg, lastKg }: { date: string; todayKg: numb
     )
   }
   return (
-    <div className="wedit">
-      <div className="wedit-row">
-        <button type="button" className="wedit-step" aria-label="Minska 0,1 kg" onClick={() => set(v - 0.1)}>
-          −
-        </button>
-        <label className="wedit-field">
-          <span className="sr-only">Vikt idag</span>
-          <input
-            className="input input--num num"
-            inputMode="decimal"
-            value={text}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => {
-              setText(e.target.value)
-              const n = parseNum(e.target.value)
-              if (n != null) setV(n)
-            }}
-          />
-          <span className="num-input-unit">kg</span>
-        </label>
-        <button type="button" className="wedit-step" aria-label="Öka 0,1 kg" onClick={() => set(v + 0.1)}>
-          +
-        </button>
-      </div>
+    <div className="wedit wedit--wheel">
+      {/* Sifferhjul som i onboardingen – rulla i stället för att skriva */}
+      <DigitWheel label="Vikt idag" unit="kg" decimals={1} min={30} max={300} value={v} onChange={(n) => setV(Math.round(n * 10) / 10)} />
       <div className="wedit-actions">
         <button type="button" className="link-btn" onClick={() => setOpen(false)}>
           Avbryt
