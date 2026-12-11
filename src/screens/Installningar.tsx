@@ -12,6 +12,7 @@ import { SpotifySettings } from '../components/spotify'
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { useSettings, type NavPlacement, type ThemePref } from '../settings'
+import { setCoachEnabled, useCoachPrefs } from '../coach/store'
 
 const EQUIPMENT: Equipment[] = ['hantlar', 'kettlebell', 'gummiband', 'chinsstang', 'bank']
 
@@ -26,6 +27,7 @@ export function Installningar() {
   const { theme, nav, restSound, update } = useSettings()
   const p = useProfile()
   const [advanced, setAdvanced] = useState(false)
+  const coach = useCoachPrefs()
 
   return (
     <>
@@ -174,6 +176,17 @@ export function Installningar() {
           </div>
         )}
       </section>
+
+      <Section title="Coach">
+        <div className="rows">
+          <CheckRow
+            label="Visa coachen"
+            sub="Korta tips nere till höger, byggda på din egen träning. Inget skickas någonstans – allt räknas i telefonen."
+            checked={coach.enabled}
+            onChange={setCoachEnabled}
+          />
+        </div>
+      </Section>
 
       <Section title="Om appen">
         <div className="rows">

@@ -18,6 +18,7 @@ import { Onboarding } from './screens/Onboarding'
 import { OvningDetalj } from './screens/OvningDetalj'
 import { Ovningar } from './screens/Ovningar'
 import { Pass } from './screens/Pass'
+import { Coach } from './coach/Coach'
 
 function Screen() {
   const { tab, sub } = useRoute()
@@ -75,6 +76,7 @@ export function App() {
             <Screen />
           </main>
           <Nav active={tab} />
+          <Coach />
         </ProfileProvider>
       )}
     </>

@@ -1,0 +1,463 @@
+/*
+ * Coachen – flytande avatar, pratbubbla och chattark.
+ * Samma tokens som resten av appen. Accenten används för ringar, puls och hörnmarkeringar.
+ */
+
+/* Luft längst ned så avataren aldrig ligger över sidans sista innehåll */
+[data-coach='1'] .screen {
+  padding-bottom: calc(var(--nav-h) + var(--sab) + 96px);
+}
+[data-coach='1'][data-nav='side'] .screen {
+  padding-bottom: calc(var(--sab) + 96px);
+}
+
+/* Fokusläget under ett pass: coachen försvinner helt */
+[data-focus='1'] .coach-dock {
+  display: none;
+}
+
+.coach-dock {
+  position: fixed;
+  z-index: 50;
+  right: calc(var(--sar) + 14px);
+  bottom: calc(var(--nav-h) + var(--sab) + 12px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+[data-nav='side'] .coach-dock {
+  bottom: calc(var(--sab) + 20px);
+  right: calc(var(--sar) + 20px);
+}
+.coach-dock > * {
+  pointer-events: auto;
+}
+
+/* ---------- Avataren ---------- */
+
+.coach-avatar {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text);
+}
+.coach-avatar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.coach-orb {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.coach-orb-dash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 91, 31, 0.5);
+  animation: coach-spin 16s linear infinite;
+}
+.coach-orb-arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: coach-spin 5s linear infinite reverse;
+}
+.coach-orb-arc circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 26 154;
+}
+.coach-orb-core {
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #edebe7;
+  background: radial-gradient(circle at 50% 35%, #2b2c31, #121316 72%);
+  border: 1px solid #3a3b41;
+  box-shadow:
+    0 0 20px rgba(255, 91, 31, 0.35),
+    inset 0 0 12px rgba(255, 91, 31, 0.18);
+}
+.coach-orb-core svg {
+  width: 62%;
+  height: 62%;
+}
+.coach-orb-dot {
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* ---------- Pratbubblan ---------- */
+
+.coach-bubble {
+  position: relative;
+  width: min(236px, calc(100vw - 110px));
+  padding: 8px 8px 12px 14px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: coach-in 260ms var(--ease-out);
+}
+.coach-bubble::before,
+.coach-bubble::after,
+.coach-hud::before,
+.coach-hud::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 0 solid var(--accent);
+}
+.coach-bubble::before,
+.coach-hud::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+}
+.coach-bubble::after,
+.coach-hud::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+}
+.coach-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-kicker {
+  flex: 1;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.16em;
+  color: var(--accent-text);
+}
+.coach-bubble-text {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: var(--text);
+  cursor: pointer;
+}
+.coach-tether {
+  width: 12px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.7;
+}
+
+.coach-pulse {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: coach-pulse 2.2s ease-in-out infinite;
+}
+
+.coach-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -4px -2px -4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.coach-x--lg {
+  width: var(--tap);
+  height: var(--tap);
+  margin: 0;
+}
+
+/* ---------- Chattarket ---------- */
+
+.coach-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 10, 12, 0.55);
+  animation: sheet-fade 180ms var(--ease-out);
+}
+
+.coach-sheet {
+  width: 100%;
+  max-width: 560px;
+  height: min(86dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-raised);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 3%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border-top: 1px solid var(--accent);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -10px 40px rgba(255, 91, 31, 0.12);
+  animation: sheet-up 240ms var(--ease-out);
+}
+
+/* Dator: panel till höger, appen syns bredvid */
+@media (min-width: 900px) {
+  .coach-wrap {
+    justify-content: flex-end;
+    align-items: stretch;
+    background: rgba(10, 10, 12, 0.25);
+  }
+  .coach-sheet {
+    max-width: 400px;
+    height: 100%;
+    border-top: 0;
+    border-left: 1px solid var(--accent);
+    border-radius: 0;
+    box-shadow: -10px 0 40px rgba(255, 91, 31, 0.1);
+    animation: coach-slide 240ms var(--ease-out);
+  }
+  .coach-grab {
+    display: none;
+  }
+}
+
+.coach-grab {
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.coach-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px calc(var(--sar) + 8px) 14px calc(var(--sal) + var(--gutter));
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  .coach-head {
+    padding-top: calc(var(--sat) + 18px);
+  }
+}
+.coach-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.coach-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+.coach-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.coach-eq span {
+  display: block;
+  width: 2px;
+  height: 14px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: coach-eq 1.1s ease-in-out infinite;
+}
+.coach-eq span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.coach-eq span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.coach-eq span:nth-child(4) {
+  animation-delay: 0.1s;
+}
+.coach-eq span:nth-child(5) {
+  animation-delay: 0.3s;
+}
+.coach-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-family: var(--font-num);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  color: var(--text-2);
+}
+
+.coach-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px calc(var(--sar) + var(--gutter)) 18px calc(var(--sal) + var(--gutter));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.coach-data {
+  font-family: var(--font-num);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+.coach-msg {
+  margin: 0;
+  max-width: 34ch;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+.coach-basis {
+  margin: -6px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+.coach-hud {
+  position: relative;
+  margin-top: 6px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+}
+.coach-hud p {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.coach-hud-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.18em;
+  color: var(--accent-text);
+}
+.coach-hud-dim {
+  color: var(--text-3);
+}
+
+.coach-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.coach-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+}
+.coach-input:disabled {
+  opacity: 0.6;
+}
+.coach-send {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 14px rgba(255, 91, 31, 0.3);
+  cursor: pointer;
+}
+.coach-send:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+@keyframes coach-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes coach-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes coach-eq {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes coach-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-orb-dash,
+  .coach-orb-arc,
+  .coach-pulse,
+  .coach-eq span,
+  .coach-bubble,
+  .coach-sheet {
+    animation: none;
+  }
+}
