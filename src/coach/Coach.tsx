@@ -11,6 +11,7 @@ import { pickNudge, PAGE_LABEL, QUICK, type CoachPage, type Nudge } from './nudg
 import { retry, sendMessage, stop, useChat } from './chat'
 import { aiReady, markSeen, useCoachPrefs } from './store'
 import { V_PATH, V_VIEWBOX } from './vmark'
+import { CoachText } from './suggestions'
 
 /*
  * Den flytande coachen. Eget lager: läser data, skriver aldrig träningsdata.
@@ -18,6 +19,7 @@ import { V_PATH, V_VIEWBOX } from './vmark'
  */
 
 const SHOW_AFTER_MS = 1500
+const WORKOUT_QUICK = ['Maskinen är upptagen – vad kan jag köra i stället?', 'Det känns för tungt idag', 'Hur går passet?']
 const HIDE_AFTER_MS = 12000
 
 function pageOf({ tab, sub }: Route): CoachPage {
@@ -111,7 +113,7 @@ function CoachDock() {
           </div>
         )}
         <button type="button" className="coach-avatar" aria-label="Öppna coachen" aria-expanded={open} onClick={() => setOpen(true)}>
-          <Orb size={60} dot={!!fresh && !bubble} />
+          <Orb size={60} dot={!!fresh && !bubble && activeId == null} />
         </button>
       </div>
       {open && (
@@ -156,6 +158,8 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
   const online = useOnline()
   const { messages, busy } = useChat()
   const [draft, setDraft] = useState('')
+  const training = useLive(() => db.kv.get(ACTIVE_KEY).then((r) => !!r), []) ?? false
+  const chips = training ? WORKOUT_QUICK : QUICK[page]
 
   useEffect(() => {
     // På mobil öppnas inte tangentbordet av sig självt
@@ -200,7 +204,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
             </div>
             <div className="coach-status">
               <span className={online || !ready ? 'coach-pulse' : 'coach-pulse coach-pulse--off'} aria-hidden />
-              {status} · {PAGE_LABEL[page].toUpperCase()}
+              {status} · {training ? 'PASS PÅGÅR' : PAGE_LABEL[page].toUpperCase()}
             </div>
           </div>
           <button ref={closeRef} type="button" className="coach-x coach-x--lg" aria-label="Minimera coachen" onClick={onClose}>
@@ -209,8 +213,8 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
         </header>
 
         <div className="coach-body" aria-live="polite">
-          <div className="coach-data">{stats}</div>
-          {nudge ? (
+          <div className="coach-data">{training ? 'PASS PÅGÅR · FRÅGA OM ÖVNINGAR OCH BYTEN' : stats}</div>
+          {training ? null : nudge ? (
             <>
               <p className="coach-msg">{nudge.text}</p>
               <p className="coach-basis">Bygger på: {nudge.basis}</p>
@@ -247,10 +251,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
                 )}
               </div>
             ) : m.text ? (
-              <p key={m.id} className="coach-msg">
-                {m.text}
-                {busy && i === messages.length - 1 && <span className="coach-caret" aria-hidden />}
-              </p>
+              <CoachText key={m.id} text={m.text} streaming={busy && i === messages.length - 1} />
             ) : null,
           )}
           {thinking && (
@@ -261,9 +262,9 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
             </p>
           )}
 
-          {ready && messages.length === 0 && (
+          {ready && !busy && (messages.length === 0 || training) && (
             <div className="coach-chips">
-              {QUICK[page].map((q) => (
+              {chips.map((q) => (
                 <button key={q} type="button" className="coach-chip" onClick={() => send(q)} disabled={!online}>
                   {q}
                 </button>

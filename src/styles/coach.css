@@ -11,9 +11,15 @@
   padding-bottom: calc(var(--sab) + 96px);
 }
 
-/* Fokusläget under ett pass: coachen försvinner helt */
+/* Fokusläget under ett pass: en mindre coach uppe till höger, utan bubblor */
 [data-focus='1'] .coach-dock {
-  display: none;
+  top: calc(var(--sat) + 8px);
+  bottom: auto;
+  right: calc(var(--sar) + 12px);
+}
+[data-focus='1'] .coach-avatar .coach-orb {
+  width: 46px !important;
+  height: 46px !important;
 }
 
 .coach-dock {
@@ -521,6 +527,102 @@
 }
 .coach-chip:disabled {
   opacity: 0.5;
+}
+
+/* Övningsförslag i svaren */
+.coach-ex-name {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.coach-exs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: -4px;
+  border-top: 1px solid var(--line);
+}
+.coach-ex {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.coach-ex .ex-video {
+  margin-top: 10px;
+}
+.coach-ex-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coach-ex-thumb {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-2);
+  font-family: var(--font-num);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.coach-ex-thumb:disabled {
+  cursor: default;
+}
+.coach-ex-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.coach-ex-play {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  color: #fff;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8));
+}
+.coach-ex-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.coach-ex-title {
+  font-weight: 600;
+}
+.coach-ex-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-ex-swap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.coach-ex-done {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
 }
 
 @keyframes coach-spin {
