@@ -3846,3 +3846,76 @@ a.row:active {
 .wedit--wheel .digitwheel {
   margin-inline: auto;
 }
+
+/* ---------- Dagsform: tre svar ---------- */
+
+.moods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-align: center;
+}
+
+.mood[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.mood-label {
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.mood-sub {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+/* ---------- Kortpass ---------- */
+
+.short-toggle {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--s-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.short-toggle[aria-pressed='true'] {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.short-undo {
+  margin-left: 6px;
+  text-decoration: underline;
+}
+
+/* ---------- Förra veckan ---------- */
+
+.week-summary-text {
+  margin-top: var(--s-1);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.week-summary + .home-notice {
+  margin-top: 0;
+  border-top: 0;
+}

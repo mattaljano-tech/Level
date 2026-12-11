@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CaretLeft, PencilSimple } from '@phosphor-icons/react'
 import { db, type Daily, type SetLog } from '../db/db'
@@ -650,10 +650,17 @@ export function SwipeDeck({
 /* ---------- Vägning ---------- */
 
 /** Väg in dig direkt på startsidan: förifyllt med senaste vikten, steg om 0,1 kg */
-export function WeighIn({ date, todayKg, lastKg }: { date: string; todayKg: number | null; lastKg: number | null }) {
+export function WeighIn({ date, todayKg, lastKg, openSignal = 0 }: { date: string; todayKg: number | null; lastKg: number | null; openSignal?: number }) {
   const [open, setOpen] = useState(false)
   const [v, setV] = useState(todayKg ?? lastKg ?? 80)
   const set = (n: number) => setV(Math.max(30, Math.round(n * 10) / 10))
+  // Tryck på "Din vikt" överst på startsidan öppnar vägningen direkt
+  useEffect(() => {
+    if (openSignal > 0) {
+      set(todayKg ?? lastKg ?? 80)
+      setOpen(true)
+    }
+  }, [openSignal])
   if (!open) {
     return (
       <div className="weighin">
@@ -704,42 +711,70 @@ export function WeighIn({ date, todayKg, lastKg }: { date: string; todayKg: numb
 
 const kg1 = (n: number) => formatNumber(n, 1)
 
-/* ---------- Dagsform ---------- */
 
-function Rating({ label, value, onChange, low, high }: { label: string; value: number | undefined; onChange: (v: number) => void; low: string; high: string }) {
+/* ---------- Dagsform: en fråga, tre svar ---------- */
+
+export type Mood = 'pigg' | 'vanligt' | 'trott'
+
+/** Sparas som sömn/energi så att befintlig logik (låg dagsform = håll vikterna) fungerar som förut */
+export const MOODS: { id: Mood; label: string; sub: string; sleep: number; energy: number }[] = [
+  { id: 'pigg', label: 'Pigg', sub: 'Kör på', sleep: 4, energy: 4 },
+  { id: 'vanligt', label: 'Som vanligt', sub: 'Kör på', sleep: 3, energy: 3 },
+  { id: 'trott', label: 'Trött', sub: 'Samma vikter som sist', sleep: 2, energy: 2 },
+]
+
+export function moodOf(d: Daily | undefined): Mood | null {
+  if (!d || d.sleep == null || d.energy == null) return null
+  if (d.sleep <= 2 || d.energy <= 2 || d.sleep + d.energy <= 5) return 'trott'
+  return d.sleep + d.energy >= 8 ? 'pigg' : 'vanligt'
+}
+
+export async function saveMood(date: string, mood: Mood): Promise<Daily> {
+  const m = MOODS.find((x) => x.id === mood)!
+  const cur = (await db.daily.get(date)) ?? { date }
+  const next = { ...cur, sleep: m.sleep, energy: m.energy }
+  await db.daily.put(next)
+  return next
+}
+
+export function MoodButtons({ value, onPick }: { value: Mood | null; onPick: (m: Mood) => void }) {
   return (
-    <div className="rating">
-      <div className="rating-head">
-        <span className="row-title">{label}</span>
-        <span className="small muted">
-          1 {low} · 5 {high}
-        </span>
-      </div>
-      <div className="seg seg--block" role="radiogroup" aria-label={label}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={value === n} className="num" onClick={() => onChange(n)}>
-            {n}
-          </button>
-        ))}
-      </div>
+    <div className="moods" role="radiogroup" aria-label="Hur känns det idag?">
+      {MOODS.map((m) => (
+        <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className="mood" onClick={() => onPick(m.id)}>
+          <span className="mood-label">{m.label}</span>
+          <span className="mood-sub">{m.sub}</span>
+        </button>
+      ))}
     </div>
   )
 }
 
+/** Dagsform i Pass-fliken – samma tre svar som när man startar passet på startsidan */
 export function FormCheck({ date, daily }: { date: string; daily: Daily | undefined }) {
-  const [sleep, setSleep] = useState<number | undefined>(daily?.sleep)
-  const [energy, setEnergy] = useState<number | undefined>(daily?.energy)
+  return <MoodButtons value={moodOf(daily)} onPick={(m) => void saveMood(date, m)} />
+}
 
-  const save = async (patch: Partial<Daily>) => {
-    const cur = (await db.daily.get(date)) ?? { date }
-    await db.daily.put({ ...cur, ...patch })
-  }
-
-  return (
-    <div className="stack">
-      <Rating label="Sömn i natt" value={sleep} low="dåligt" high="toppen" onChange={(v) => { setSleep(v); if (energy != null) save({ sleep: v, energy }) }} />
-      <Rating label="Energi just nu" value={energy} low="slut" high="pigg" onChange={(v) => { setEnergy(v); if (sleep != null) save({ sleep, energy: v }) }} />
-    </div>
+/** Frågan när man trycker Starta passet – ett tryck, eller hoppa över */
+export function MoodSheet({ onPick, onSkip, onClose }: { onPick: (m: Mood) => void; onSkip: () => void; onClose: () => void }) {
+  return createPortal(
+    <div className="sheet-wrap" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mood-title">
+        <h2 className="sheet-title" id="mood-title">
+          Hur känns det idag?
+        </h2>
+        <p className="sheet-kicker" style={{ marginTop: 'var(--s-1)' }}>
+          Är du trött håller appen vikterna i stället för att öka.
+        </p>
+        <div style={{ marginTop: 'var(--s-4)' }}>
+          <MoodButtons value={null} onPick={onPick} />
+        </div>
+        <button type="button" className="link-btn sheet-close" onClick={onSkip}>
+          Hoppa över och starta
+        </button>
+      </div>
+    </div>,
+    document.body,
   )
 }
 

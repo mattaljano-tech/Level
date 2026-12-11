@@ -47,6 +47,8 @@ export interface Workout {
   energy: number | null
   /** Pausad tid i ms, räknas inte in i passets längd */
   pausedMs?: number
+  /** Kortpass: högst två set per övning, ingen avslutning */
+  short?: boolean
 }
 
 export interface SetLog {

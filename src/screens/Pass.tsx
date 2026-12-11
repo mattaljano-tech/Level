@@ -85,7 +85,7 @@ function ReadyView({ workouts }: { workouts: Workout[] }) {
 
       {deload && (
         <p className="notice" style={{ marginTop: 'var(--s-4)' }}>
-          Vecka {week} är deloadvecka: samma vikter, halva antalet set. Det ger kroppen tid att återhämta sig så att du kan fortsätta öka sen.
+          Vecka {week} är en återhämtningsvecka: samma vikter, halva antalet set. Det ger kroppen tid att återhämta sig så att du kan fortsätta öka sen.
         </p>
       )}
 
@@ -97,7 +97,7 @@ function ReadyView({ workouts }: { workouts: Workout[] }) {
       )}
 
       <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-5)' }} onClick={start} disabled={starting}>
-        Kör igång
+        Starta passet
       </button>
       {!formDone && (
         <p className="small muted" style={{ marginTop: 'var(--s-2)', textAlign: 'center' }}>
@@ -158,7 +158,9 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
   const lowForm = isLowForm({ date: workout.date, sleep: workout.sleep ?? undefined, energy: workout.energy ?? undefined })
 
   const items: Item[] = session.slots.map((raw, index) => {
-    const slot = workout.deload ? { ...raw, sets: Math.ceil(raw.sets / 2) } : raw
+    const halved = workout.deload ? { ...raw, sets: Math.ceil(raw.sets / 2) } : raw
+    // Kortpass: samma regel som på startsidan
+    const slot = workout.short ? { ...halved, sets: Math.min(halved.sets, 2) } : halved
     const swapId = state.swaps[index]
     const exercise = swapId ? EXERCISES[swapId] : resolveSlot(raw, workout.place, profile.equipment)
     const target = computeTarget(exercise, raw, profile, sessionsFor(exercise.id, history), {
