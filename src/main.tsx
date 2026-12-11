@@ -18,8 +18,12 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { installGlobalErrorHandlers } from './logic/errors'
 import { SettingsProvider } from './settings'
 import { handleRedirect } from './logic/spotify'
+import { installAudioUnlock } from './logic/sound'
+import { listenForInstallPrompt } from './logic/device'
 
 installGlobalErrorHandlers()
+installAudioUnlock()
+listenForInstallPrompt()
 
 // Kommer användaren tillbaka från Spotify byts koden mot token innan appen ritas
 handleRedirect()

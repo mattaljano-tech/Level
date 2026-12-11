@@ -3805,3 +3805,44 @@ a.row:active {
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
+
+/* ---------- Notis på startsidan (installera, säkerhetskopia) – en lugn rad, ingen ruta ---------- */
+
+.home-notice {
+  margin-top: var(--s-5);
+  padding: var(--s-4) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.home-notice-title {
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+
+.home-notice-text {
+  margin-top: var(--s-1);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.home-notice-text strong {
+  color: var(--text);
+}
+
+.home-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-3);
+}
+
+/* Vägning med sifferhjul */
+.wedit--wheel .field {
+  margin: 0;
+}
+
+.wedit--wheel .digitwheel {
+  margin-inline: auto;
+}

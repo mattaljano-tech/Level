@@ -4,7 +4,9 @@ import { CheckRow, NumberInput, TextInput } from '../components/form'
 import { Row, Section, Segmented, Wordmark } from '../components/ui'
 import { EQUIPMENT_LABEL, type Equipment, type Sex } from '../data/types'
 import { db, type Profile } from '../db/db'
-import { backupFileName, deleteAll, exportAll, importAll } from '../db/backup'
+import { deleteAll, importAll } from '../db/backup'
+import { downloadBackup } from '../logic/device'
+import { beep, unlockAudio } from '../logic/sound'
 import { SessionsPicker } from '../components/SessionsPicker'
 import { SpotifySettings } from '../components/spotify'
 import { useProfile } from '../profile'
@@ -21,7 +23,7 @@ function save(patch: Partial<Profile>) {
 const ok = (v: number | null, lo: number, hi: number): v is number => v != null && v >= lo && v <= hi
 
 export function Installningar() {
-  const { theme, nav, update } = useSettings()
+  const { theme, nav, restSound, update } = useSettings()
   const p = useProfile()
   const [advanced, setAdvanced] = useState(false)
 
@@ -58,6 +60,20 @@ export function Installningar() {
           <span className="field-label">Veckomål</span>
           <SessionsPicker value={p.sessionsPerWeek} onChange={(v) => save({ sessionsPerWeek: v })} />
           <p className="field-hint">Det du tror att du hinner en vanlig vecka. Passen turas om oavsett.</p>
+        </div>
+        <div className="rows" style={{ marginTop: 'var(--s-4)' }}>
+          <CheckRow
+            label="Pip när vilan är slut"
+            sub="Även vid bytena i intervallerna. Musiken fortsätter spela. På iPhone hörs det inte i ljudlöst läge."
+            checked={restSound}
+            onChange={(on) => {
+              update({ restSound: on })
+              if (on) {
+                unlockAudio()
+                beep()
+              }
+            }}
+          />
         </div>
       </Section>
 
@@ -194,15 +210,7 @@ function DataSection() {
   const [confirmImport, setConfirmImport] = useState<File | null>(null)
 
   const doExport = async () => {
-    const blob = await exportAll()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = backupFileName()
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    await downloadBackup()
     setMsg('Exporten är sparad.')
   }
 

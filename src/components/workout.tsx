@@ -4,6 +4,8 @@ import { parseNum } from './form'
 import { CountUp, formatNumber } from './ui'
 import { useNow } from '../hooks/useNow'
 import { formatClock } from '../logic/session'
+import { beep } from '../logic/sound'
+import { useSettings } from '../settings'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
 
@@ -156,6 +158,7 @@ export function SetRow({
 export function RestBar({ rest, onAdjust, onSkip }: { rest: { endsAt: number; total: number } | null; onAdjust: (deltaSec: number) => void; onSkip: () => void }) {
   const now = useNow(250, !!rest)
   const buzzed = useRef<number | null>(null)
+  const { restSound } = useSettings()
   const remaining = rest ? rest.endsAt - now : 0
   const over = !!rest && remaining <= 0
 
@@ -163,8 +166,10 @@ export function RestBar({ rest, onAdjust, onSkip }: { rest: { endsAt: number; to
     if (over && rest && buzzed.current !== rest.endsAt) {
       buzzed.current = rest.endsAt
       navigator.vibrate?.([120, 80, 120])
+      // Bara om vilan precis tog slut – inte om man öppnar appen långt efteråt
+      if (restSound && now - rest.endsAt < 5000) beep()
     }
-  }, [over, rest])
+  }, [over, rest, restSound, now])
 
   if (!rest) return null
   const pct = Math.max(0, Math.min(1, remaining / (rest.total * 1000)))
@@ -227,12 +232,17 @@ export function IntervalTimer({ rounds = 7, workSec = 30, easySec = 30 }: { roun
   const hard = inCycle < workSec * 1000
   const left = hard ? workSec * 1000 - inCycle : cycle - inCycle
   const lastPhase = useRef<boolean | null>(null)
+  const { restSound } = useSettings()
 
   useEffect(() => {
     if (startedAt == null || done) return
-    if (lastPhase.current !== null && lastPhase.current !== hard) navigator.vibrate?.(hard ? 200 : 80)
+    if (lastPhase.current !== null && lastPhase.current !== hard) {
+      navigator.vibrate?.(hard ? 200 : 80)
+      // Högt pip = kör hårt, lågt pip = lugnt
+      if (restSound) beep(hard ? [{ hz: 1175, ms: 260 }] : [{ hz: 660, ms: 160 }])
+    }
     lastPhase.current = hard
-  }, [hard, startedAt, done])
+  }, [hard, startedAt, done, restSound])
 
   if (startedAt == null) {
     return (

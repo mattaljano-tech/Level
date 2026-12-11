@@ -6,6 +6,7 @@ import { ErrorToast } from './components/ErrorToast'
 import { db } from './db/db'
 import { useLive } from './hooks/useLive'
 import { ProfileProvider } from './profile'
+import { requestPersistence } from './logic/device'
 import { useRoute } from './router'
 import { Analys } from './screens/Analys'
 import { Designsystem } from './screens/Designsystem'
@@ -52,6 +53,12 @@ export function App() {
       }
     })()
   }, [])
+
+  // Be webbläsaren att inte rensa datan – all träningshistorik finns bara här
+  const hasProfile = !!profile
+  useEffect(() => {
+    if (hasProfile) void requestPersistence()
+  }, [hasProfile])
 
   // Öppningsanimationen ligger utanför grenarna så den inte startas om när profilen laddats
   return (

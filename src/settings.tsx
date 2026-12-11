@@ -12,10 +12,12 @@ export type NavPlacement = 'bottom' | 'side'
 export interface UiSettings {
   theme: ThemePref
   nav: NavPlacement
+  /** Pip när vilan är slut och vid intervallbyten – iPhone kan inte vibrera från webbappar */
+  restSound: boolean
 }
 
 const KEY = 'level.ui'
-const DEFAULTS: UiSettings = { theme: 'dark', nav: 'bottom' }
+const DEFAULTS: UiSettings = { theme: 'dark', nav: 'bottom', restSound: true }
 
 function load(): UiSettings {
   try {
@@ -25,6 +27,7 @@ function load(): UiSettings {
     return {
       theme: parsed.theme === 'light' || parsed.theme === 'system' ? parsed.theme : 'dark',
       nav: parsed.nav === 'side' ? 'side' : 'bottom',
+      restSound: parsed.restSound !== false,
     }
   } catch {
     return DEFAULTS

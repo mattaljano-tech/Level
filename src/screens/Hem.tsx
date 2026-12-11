@@ -21,6 +21,7 @@ import { rollingAverage, tooFastTwoWeeks, weekStreak, weeklyCounts, weeklyRate }
 import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, pauseWorkout, resumeWorkout, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href } from '../router'
+import { HomeNotice } from '../components/notices'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -378,6 +379,9 @@ export function Hem() {
 
       {!focus && (
         <>
+      {/* Installera på hemskärmen eller säkerhetskopia – högst en rad, under passet så att Starta syns direkt */}
+      <HomeNotice startedAt={profile.createdAt} />
+
       {/* Vikt: snitt, kurva och väg mot målet */}
       <div className={cx('panel panel--below', 3)} style={vi(3)} id="vikt">
         <div className="panel-head">
