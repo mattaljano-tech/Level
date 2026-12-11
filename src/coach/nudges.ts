@@ -97,7 +97,7 @@ function hem(d: CoachData, now: string): Nudge | null {
   if (thisWeek === 0 && dow >= 2 && done.length > 0) {
     return { id: `hem-igang-${now}`, text: 'Ett kort pass räcker för att hålla igång veckan.', basis: 'Inga pass ännu den här veckan' }
   }
-  return null
+  return { id: `hem-idag-${now}`, text: 'Något speciellt idag? Tryck så anpassar jag passet.', basis: 'Dagens pass' }
 }
 
 function pass(d: CoachData, now: string): Nudge | null {

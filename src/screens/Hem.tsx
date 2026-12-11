@@ -22,6 +22,7 @@ import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, paus
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { HomeNotice, WeekSummaryLine } from '../components/notices'
+import { clearPlan, patchPlan, usePlan } from '../coach/plan'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -60,6 +61,8 @@ export function Hem() {
   const [askMood, setAskMood] = useState(false)
   // Kortpass: valet gäller tills passet startar, sedan är det passets eget
   const [shortPick, setShortPick] = useState(false)
+  // Det du valt via coachen innan passet (kortpass, plats, byten) gäller tills passet startar
+  const plan = usePlan()
   // Ökas när man trycker på "Din vikt" överst – öppnar vägningen direkt
   const [weighSignal, setWeighSignal] = useState(0)
 
@@ -111,6 +114,11 @@ export function Hem() {
   const [pbs, setPbs] = useState<Record<string, PbResult>>({})
   const clockNow = useNow(1000, !!activeW)
   useWakeLock(!!activeW)
+  useEffect(() => {
+    if (activeW || !plan) return
+    if (plan.place) setPlace(plan.place)
+    if (plan.short != null) setShortPick(plan.short)
+  }, [plan, activeW])
 
   const trainSession = activeW ? SESSION_BY_ID[activeW.sessionId] : session
   const trainPlace = activeW?.place ?? place
@@ -123,7 +131,7 @@ export function Hem() {
     profile,
     history: sets.filter((s) => s.workoutId !== activeW?.id),
     overrides,
-    swaps: active?.swaps ?? {},
+    swaps: active?.swaps ?? plan?.swaps ?? {},
     lowForm,
     deload: trainDeload,
     short: trainShort,
@@ -137,6 +145,8 @@ export function Hem() {
   const ensureWorkout = async (dailyNow: Daily | undefined = daily): Promise<{ w: Workout; st: ActiveState }> => {
     if (activeW && active) return { w: activeW, st: active }
     const id = await startWorkout(session.id, place, deload, dailyNow, shortPick)
+    if (plan?.swaps && Object.keys(plan.swaps).length) await patchActive({ swaps: plan.swaps })
+    clearPlan()
     const w = (await db.workouts.get(id))!
     const st = (await db.kv.get(ACTIVE_KEY))!.value as ActiveState
     return { w, st }
@@ -285,7 +295,10 @@ export function Hem() {
                 <Segmented<Place>
                   label="Var tränar du?"
                   value={place}
-                  onChange={setPlace}
+                  onChange={(v) => {
+                    setPlace(v)
+                    patchPlan({ place: v, swaps: undefined })
+                  }}
                   options={[
                     { value: 'gym', label: 'Gym' },
                     { value: 'hemma', label: 'Hemma' },
@@ -354,7 +367,10 @@ export function Hem() {
                 <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => (formDone ? ensureWorkout() : setAskMood(true))}>
                   Starta passet
                 </button>
-                <button type="button" className="link-btn short-toggle" aria-pressed={shortPick} onClick={() => setShortPick((v) => !v)}>
+                <button type="button" className="link-btn short-toggle" aria-pressed={shortPick} onClick={() => {
+                    setShortPick(!shortPick)
+                    patchPlan({ short: !shortPick })
+                  }}>
                   {shortPick ? (
                     <>
                       Kortversion vald – 2 set per övning, ingen avslutning. <span className="short-undo">Ångra</span>
