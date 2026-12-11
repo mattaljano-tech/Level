@@ -16,10 +16,12 @@ export interface CoachPrefs {
   code: string
   /** Användaren har godkänt att frågor skickas till AI-tjänsten */
   aiOn: boolean
+  /** Läs alltid upp coachens svar (frågor som ställs med rösten läses alltid upp) */
+  speak: boolean
 }
 
 const KEY = 'level.coach'
-const DEFAULTS: CoachPrefs = { enabled: true, seen: [], url: '', code: '', aiOn: false }
+const DEFAULTS: CoachPrefs = { enabled: true, seen: [], url: '', code: '', aiOn: false, speak: false }
 
 function load(): CoachPrefs {
   try {
@@ -33,6 +35,7 @@ function load(): CoachPrefs {
       url: str(p.url),
       code: str(p.code),
       aiOn: p.aiOn === true,
+      speak: p.speak === true,
     }
   } catch {
     return DEFAULTS
@@ -56,7 +59,7 @@ export function setCoachEnabled(enabled: boolean) {
   set({ ...state, enabled })
 }
 
-export function setCoachAi(patch: Partial<Pick<CoachPrefs, 'url' | 'code' | 'aiOn'>>) {
+export function setCoachAi(patch: Partial<Pick<CoachPrefs, 'url' | 'code' | 'aiOn' | 'speak'>>) {
   set({ ...state, ...patch })
 }
 

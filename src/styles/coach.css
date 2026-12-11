@@ -728,7 +728,53 @@
   color: var(--text-2);
 }
 
+/* ---------- Röst ---------- */
+
+.coach-round--on {
+  border-color: rgba(255, 150, 90, 0.55);
+  background: rgba(255, 91, 31, 0.2);
+  color: #ffb07a;
+}
+.coach-field--live {
+  border-color: rgba(255, 150, 90, 0.7);
+  box-shadow:
+    0 0 0 3px rgba(255, 91, 31, 0.2),
+    0 0 28px rgba(255, 91, 31, 0.3);
+}
+.coach-send--live {
+  animation: coach-ping 1.3s ease-out infinite;
+}
+.coach-voice-err {
+  margin: 0 6px 8px;
+  font-size: var(--fs-sm);
+  color: #ffb07a;
+}
+/* Klotet lever upp när coachen lyssnar eller svarar */
+.coach-orb--live .coach-orb-ring {
+  animation-duration: 1.6s;
+}
+.coach-orb--live .coach-orb-glow {
+  animation-duration: 2.4s;
+  opacity: 0.9;
+}
+.coach-orb--live {
+  animation: coach-breathe 1.2s ease-in-out infinite;
+}
+
 /* ---------- Rörelser ---------- */
+
+@keyframes coach-ping {
+  0% {
+    box-shadow:
+      0 4px 18px rgba(255, 91, 31, 0.45),
+      0 0 0 0 rgba(255, 122, 46, 0.6);
+  }
+  100% {
+    box-shadow:
+      0 4px 18px rgba(255, 91, 31, 0.45),
+      0 0 0 16px rgba(255, 122, 46, 0);
+  }
+}
 
 @keyframes coach-spin {
   to {
@@ -784,6 +830,7 @@
   .coach-caret,
   .coach-thinking span,
   .coach-bubble,
+  .coach-send--live,
   .coach-sheet {
     animation: none;
   }

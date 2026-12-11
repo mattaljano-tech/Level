@@ -1,5 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Barbell, CaretDown, ChatCircleDots, HandWaving, Lightning, PaperPlaneRight, TrendUp, X } from '@phosphor-icons/react'
+import { Barbell, CaretDown, ChatCircleDots, HandWaving, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { today, weekStart } from '../logic/dates'
@@ -9,7 +9,8 @@ import { useProfile } from '../profile'
 import { href, useRoute, type Route } from '../router'
 import { pickNudge, PAGE_LABEL, QUICK, type CoachPage, type Nudge } from './nudges'
 import { retry, sendMessage, stop, useChat } from './chat'
-import { aiReady, markSeen, useCoachPrefs } from './store'
+import { aiReady, markSeen, setCoachAi, useCoachPrefs } from './store'
+import { canListen, canSpeak, stopSpeaking, useDictation } from './voice'
 import { V_PATH, V_VIEWBOX } from './vmark'
 import { CoachText } from './suggestions'
 
@@ -28,9 +29,9 @@ function pageOf({ tab, sub }: Route): CoachPage {
   return tab
 }
 
-function Orb({ size, dot, big }: { size: number; dot?: boolean; big?: boolean }) {
+function Orb({ size, dot, big, live }: { size: number; dot?: boolean; big?: boolean; live?: boolean }) {
   return (
-    <span className={big ? 'coach-orb coach-orb--big' : 'coach-orb'} style={{ width: size, height: size }} aria-hidden>
+    <span className={`coach-orb${big ? ' coach-orb--big' : ''}${live ? ' coach-orb--live' : ''}`} style={{ width: size, height: size }} aria-hidden>
       <span className="coach-orb-glow" />
       <span className="coach-orb-ring" />
       <span className="coach-orb-core">
@@ -176,11 +177,13 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
   }, [messages.length, last?.text])
 
   const first = name.trim().split(/\s+/)[0]
-  const send = (text: string) => {
+  const send = (text: string, voice = false) => {
     if (!text.trim() || busy) return
-    sendMessage(text, page)
+    sendMessage(text, page, { voice })
     setDraft('')
   }
+  const dictation = useDictation((t) => send(t, true))
+  const micOk = ready && online && canListen()
   const status = !ready ? 'LOKALA TIPS' : online ? 'ANSLUTEN' : 'OFFLINE'
   const thinking = busy && last?.role === 'assistant' && !last.text
 
@@ -193,7 +196,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
       <section className="coach-sheet" role="dialog" aria-modal="true" aria-label="Coach">
         <div className="coach-grab" aria-hidden />
         <header className="coach-head">
-          {!empty && <Orb size={40} />}
+          {!empty && <Orb size={40} live={dictation.listening || busy} />}
           <div className="coach-head-text">
             {!empty && <div className="coach-title">Coach</div>}
             <div className="coach-status">
@@ -208,6 +211,20 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
               </span>
             </div>
           </div>
+          {ready && canSpeak() && (
+            <button
+              type="button"
+              className={prefs.speak ? 'coach-round coach-round--on' : 'coach-round'}
+              aria-pressed={prefs.speak}
+              aria-label={prefs.speak ? 'Sluta läsa upp svaren' : 'Läs upp svaren'}
+              onClick={() => {
+                if (prefs.speak) stopSpeaking()
+                setCoachAi({ speak: !prefs.speak })
+              }}
+            >
+              {prefs.speak ? <SpeakerHigh size={20} aria-hidden /> : <SpeakerSlash size={20} aria-hidden />}
+            </button>
+          )}
           <button ref={closeRef} type="button" className="coach-round" aria-label="Minimera coachen" onClick={onClose}>
             <CaretDown size={20} aria-hidden />
           </button>
@@ -219,7 +236,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
               <span className="coach-hello">
                 <HandWaving size={16} aria-hidden /> {greeting}
               </span>
-              <Orb size={148} big />
+              <Orb size={148} big live={dictation.listening || busy} />
               <h2 className="coach-hero-title">{heading}</h2>
               {!training && <p className="coach-hero-sub">{nudge ? nudge.text : stats}</p>}
             </div>
@@ -286,7 +303,12 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
             send(draft)
           }}
         >
-          <div className="coach-field">
+          {dictation.error && (
+            <p className="coach-voice-err" role="alert">
+              {dictation.error}
+            </p>
+          )}
+          <div className={dictation.listening ? 'coach-field coach-field--live' : 'coach-field'}>
             <label htmlFor="coach-input" className="sr-only">
               Fråga coachen
             </label>
@@ -298,16 +320,25 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
               enterKeyHint="send"
               autoComplete="off"
               maxLength={1000}
-              value={draft}
+              value={dictation.listening ? dictation.interim : draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={!ready ? 'Chatten är avstängd' : online ? 'Fråga coachen…' : 'Coachen behöver nät'}
+              placeholder={dictation.listening ? 'Jag lyssnar…' : !ready ? 'Chatten är avstängd' : online ? 'Fråga coachen…' : 'Coachen behöver nät'}
               disabled={!ready}
+              readOnly={dictation.listening}
             />
             {busy ? (
               <button type="button" className="coach-send" aria-label="Stoppa svaret" onClick={stop}>
                 <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden>
                   <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
                 </svg>
+              </button>
+            ) : dictation.listening ? (
+              <button type="button" className="coach-send coach-send--live" aria-label="Sluta lyssna" onClick={dictation.stop}>
+                <Microphone size={20} weight="fill" aria-hidden />
+              </button>
+            ) : micOk && !draft.trim() ? (
+              <button type="button" className="coach-send" aria-label="Prata med coachen" onClick={dictation.start}>
+                <Microphone size={20} weight="fill" aria-hidden />
               </button>
             ) : (
               <button type="submit" className="coach-send" aria-label="Skicka" disabled={!ready || !online || !draft.trim()}>

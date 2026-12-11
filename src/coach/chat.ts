@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { CoachPage } from './nudges'
 import { aiReady, getCoachPrefs } from './store'
 import { buildContext } from './context'
+import { speak, stopSpeaking } from './voice'
 
 /*
  * Chatten med coachen. Historiken ligger kvar när arket minimeras.
@@ -15,6 +16,8 @@ export interface ChatMsg {
   text: string
   /** Svaret kom inte fram – visas med "Försök igen" */
   error?: string
+  /** Frågan ställdes med rösten – svaret läses upp */
+  voice?: boolean
 }
 
 interface ChatState {
@@ -101,6 +104,7 @@ async function run(page: CoachPage, replyId: number) {
       patchMsg(replyId, { text })
     }
     if (!text.trim()) patchMsg(replyId, { error: 'Coachen svarade inte. Försök igen.' })
+    else if (state.messages.find((m) => m.id === replyId)?.voice || getCoachPrefs().speak) speak(text)
   } catch (e) {
     const aborted = controller?.signal.aborted
     const reason = controller?.signal.reason
@@ -119,11 +123,11 @@ async function run(page: CoachPage, replyId: number) {
   }
 }
 
-export function sendMessage(text: string, page: CoachPage) {
+export function sendMessage(text: string, page: CoachPage, opts: { voice?: boolean } = {}) {
   const t = text.trim()
   if (!t || state.busy || !aiReady(getCoachPrefs())) return
   const user: ChatMsg = { id: nextId++, role: 'user', text: t }
-  const reply: ChatMsg = { id: nextId++, role: 'assistant', text: '' }
+  const reply: ChatMsg = { id: nextId++, role: 'assistant', text: '', voice: opts.voice }
   set({ messages: [...state.messages, user, reply], busy: true })
   void run(page, reply.id)
 }
@@ -137,6 +141,7 @@ export function retry(replyId: number, page: CoachPage) {
 }
 
 export function stop() {
+  stopSpeaking()
   controller?.abort('user')
 }
 
