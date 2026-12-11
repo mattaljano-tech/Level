@@ -109,15 +109,32 @@
 
 .coach-bubble {
   position: relative;
-  width: min(236px, calc(100vw - 110px));
-  padding: 8px 8px 12px 14px;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  animation: coach-in 260ms var(--ease-out);
+  width: min(240px, calc(100vw - 112px));
+  margin-right: 12px;
+  padding: 10px 10px 13px 16px;
+  background: var(--bg-raised);
+  border: 1px solid rgba(255, 91, 31, 0.35);
+  border-radius: 20px 20px 20px 20px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 0 22px rgba(255, 91, 31, 0.14);
+  transform-origin: 100% 50%;
+  animation: coach-pop 320ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-.coach-bubble::before,
-.coach-bubble::after,
+/* Spetsen pekar mot avataren */
+.coach-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--bg-raised);
+  border: solid rgba(255, 91, 31, 0.35);
+  border-width: 1px 1px 0 0;
+  border-radius: 0 3px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
 .coach-hud::before,
 .coach-hud::after {
   content: '';
@@ -126,13 +143,11 @@
   height: 10px;
   border: 0 solid var(--accent);
 }
-.coach-bubble::before,
 .coach-hud::before {
   top: -1px;
   left: -1px;
   border-width: 1.5px 0 0 1.5px;
 }
-.coach-bubble::after,
 .coach-hud::after {
   bottom: -1px;
   right: -1px;
@@ -148,7 +163,7 @@
   font-family: var(--font-num);
   font-weight: 600;
   font-size: var(--fs-xs);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--accent-text);
 }
 .coach-bubble-text {
@@ -164,12 +179,6 @@
   line-height: 1.35;
   color: var(--text);
   cursor: pointer;
-}
-.coach-tether {
-  width: 12px;
-  height: 1px;
-  background: var(--accent);
-  opacity: 0.7;
 }
 
 .coach-pulse {
@@ -438,10 +447,10 @@
     transform: scaleY(1);
   }
 }
-@keyframes coach-in {
+@keyframes coach-pop {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: scale(0.85) translateX(8px);
   }
 }
 @keyframes coach-slide {

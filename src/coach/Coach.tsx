@@ -99,7 +99,7 @@ function CoachDock() {
           <div className="coach-bubble" role="status">
             <div className="coach-bubble-head">
               <span className="coach-pulse" aria-hidden />
-              <span className="coach-kicker">COACH · {PAGE_LABEL[page].toUpperCase()}</span>
+              <span className="coach-kicker">COACH</span>
               <button type="button" className="coach-x" aria-label="Stäng tipset" onClick={() => setBubble(null)}>
                 <X size={14} aria-hidden />
               </button>
@@ -109,7 +109,6 @@ function CoachDock() {
             </button>
           </div>
         )}
-        {bubble && !open && <span className="coach-tether" aria-hidden />}
         <button type="button" className="coach-avatar" aria-label="Öppna coachen" aria-expanded={open} onClick={() => setOpen(true)}>
           <Orb size={60} dot={!!fresh && !bubble} />
         </button>
