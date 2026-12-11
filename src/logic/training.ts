@@ -54,10 +54,13 @@ export function buildItems(opts: {
   swaps: Record<number, string>
   lowForm: boolean
   deload: boolean
+  /** Kortpass när tiden är knapp: högst två set per övning */
+  short?: boolean
 }): TrainItem[] {
-  const { session, place, profile, history, overrides, swaps, lowForm, deload } = opts
+  const { session, place, profile, history, overrides, swaps, lowForm, deload, short = false } = opts
   return session.slots.map((raw, index) => {
-    const slot = deload ? { ...raw, sets: Math.ceil(raw.sets / 2) } : raw
+    const halved = deload ? { ...raw, sets: Math.ceil(raw.sets / 2) } : raw
+    const slot = short ? { ...halved, sets: Math.min(halved.sets, 2) } : halved
     const exercise = swaps[index] ? EXERCISES[swaps[index]] : resolveSlot(raw, place, profile.equipment)
     const target = computeTarget(exercise, raw, profile, sessionsFor(exercise.id, history), { lowForm, deload, override: overrides[exercise.id] })
     const bodyweight = isBodyweight(exercise)

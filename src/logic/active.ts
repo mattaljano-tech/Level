@@ -33,7 +33,7 @@ export async function resumeWorkout() {
 
 export const ACTIVE_KEY = 'active'
 
-export async function startWorkout(sessionId: SessionId, place: Place, deload: boolean, daily: Daily | undefined): Promise<number> {
+export async function startWorkout(sessionId: SessionId, place: Place, deload: boolean, daily: Daily | undefined, short = false): Promise<number> {
   const id = await db.workouts.add({
     date: today(),
     sessionId,
@@ -43,6 +43,7 @@ export async function startWorkout(sessionId: SessionId, place: Place, deload: b
     deload,
     sleep: daily?.sleep ?? null,
     energy: daily?.energy ?? null,
+    ...(short ? { short: true } : {}),
   })
   const state: ActiveState = { workoutId: id as number, current: 0, swaps: {}, rest: null, finisherDone: false }
   await db.kv.put({ key: ACTIVE_KEY, value: state })

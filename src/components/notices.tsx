@@ -11,6 +11,8 @@ import {
   promptInstall,
   snoozeBackup,
 } from '../logic/device'
+import type { WeekSummary } from '../logic/highlights'
+import { formatNumber } from './ui'
 
 /**
  * En lugn rad på startsidan – högst en åt gången:
@@ -110,4 +112,51 @@ export function HomeNotice({ startedAt }: { startedAt: number }) {
   }
 
   return null
+}
+
+/* ---------- Förra veckan ---------- */
+
+const SEEN_KEY = 'level.weekSummarySeen'
+
+/** Förra veckan i en mening, måndag–onsdag. Försvinner när man trycker Okej. */
+export function WeekSummaryLine({ summary }: { summary: WeekSummary | null }) {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem(SEEN_KEY)
+    } catch {
+      return null
+    }
+  })
+  if (!summary || seen === summary.weekStart) return null
+
+  const parts: string[] = []
+  if (summary.sessions > 0) parts.push(summary.sessions === 1 ? '1 pass' : `${summary.sessions} pass`)
+  if (summary.weightDelta != null) {
+    const d = summary.weightDelta
+    parts.push(d === 0 ? 'snittvikten oförändrad' : `snittvikten ${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), 1)} kg`)
+  }
+  if (summary.lift) parts.push(`${summary.lift.name.toLowerCase()} +${formatNumber(summary.lift.kg, summary.lift.kg % 1 ? 1 : 0)} kg`)
+
+  return (
+    <aside className="home-notice week-summary" aria-label="Förra veckan">
+      <p className="home-notice-title">Förra veckan</p>
+      <p className="week-summary-text num">{parts.join(' · ')}</p>
+      <div className="home-notice-actions">
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => {
+            try {
+              localStorage.setItem(SEEN_KEY, summary.weekStart)
+            } catch {
+              /* ignoreras */
+            }
+            setSeen(summary.weekStart)
+          }}
+        >
+          Okej
+        </button>
+      </div>
+    </aside>
+  )
 }

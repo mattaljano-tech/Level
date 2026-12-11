@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Pause, Play } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
-import { FormCheck, ProteinCheck, SwipeDeck, WeighIn } from '../components/home'
+import { MoodSheet, ProteinCheck, SwipeDeck, WeighIn, saveMood } from '../components/home'
 import { Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
 import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
 import type { Place } from '../data/types'
-import { db, type Workout } from '../db/db'
+import { db, type Daily, type Workout } from '../db/db'
 import { useNow } from '../hooks/useNow'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useLive } from '../hooks/useLive'
@@ -16,12 +16,12 @@ import { isDeloadWeek, nextSession, programPosition, resolveFinisher } from '../
 import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
 import { formatClock, summarize } from '../logic/session'
 import { buildItems, completeItem, logMissing, logSet, type PbResult, type TrainItem } from '../logic/training'
-import { doneHighlights } from '../logic/highlights'
+import { doneHighlights, weekSummary } from '../logic/highlights'
 import { rollingAverage, tooFastTwoWeeks, weekStreak, weeklyCounts, weeklyRate } from '../logic/stats'
 import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, pauseWorkout, resumeWorkout, startWorkout, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href } from '../router'
-import { HomeNotice } from '../components/notices'
+import { HomeNotice, WeekSummaryLine } from '../components/notices'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -57,7 +57,11 @@ export function Hem() {
   const sets = useLive(() => db.sets.toArray(), []) ?? []
   const daily = useLive(() => db.daily.get(now), [now])
   const lightWeeks = (useLive(() => db.kv.get('lightWeeks'), [])?.value as string[] | undefined) ?? []
-  const [editForm, setEditForm] = useState(false)
+  const [askMood, setAskMood] = useState(false)
+  // Kortpass: valet gäller tills passet startar, sedan är det passets eget
+  const [shortPick, setShortPick] = useState(false)
+  // Ökas när man trycker på "Din vikt" överst – öppnar vägningen direkt
+  const [weighSignal, setWeighSignal] = useState(0)
 
   const { day, week } = programPosition(profile.startDate, now)
   const done = workouts.filter((w) => w.endedAt).length
@@ -111,6 +115,7 @@ export function Hem() {
   const trainSession = activeW ? SESSION_BY_ID[activeW.sessionId] : session
   const trainPlace = activeW?.place ?? place
   const trainDeload = activeW?.deload ?? deload
+  const trainShort = activeW ? !!activeW.short : shortPick
   const lowForm = activeW ? isLowForm({ date: activeW.date, sleep: activeW.sleep ?? undefined, energy: activeW.energy ?? undefined }) : isLowForm(daily)
   const items = buildItems({
     session: trainSession,
@@ -121,6 +126,7 @@ export function Hem() {
     swaps: active?.swaps ?? {},
     lowForm,
     deload: trainDeload,
+    short: trainShort,
   })
   const mine = activeW ? sets.filter((s) => s.workoutId === activeW.id) : []
   const deckIndex = active ? Math.min(active.current, items.length) : 0
@@ -128,9 +134,9 @@ export function Hem() {
   const pbKey = (item: TrainItem) => `${activeW?.id}-${item.index}`
 
   /** Passet startar av sig självt första gången något loggas */
-  const ensureWorkout = async (): Promise<{ w: Workout; st: ActiveState }> => {
+  const ensureWorkout = async (dailyNow: Daily | undefined = daily): Promise<{ w: Workout; st: ActiveState }> => {
     if (activeW && active) return { w: activeW, st: active }
-    const id = await startWorkout(session.id, place, deload, daily)
+    const id = await startWorkout(session.id, place, deload, dailyNow, shortPick)
     const w = (await db.workouts.get(id))!
     const st = (await db.kv.get(ACTIVE_KEY))!.value as ActiveState
     return { w, st }
@@ -170,6 +176,7 @@ export function Hem() {
   const showDone = !activeW && !!endedToday && !another
   /** Fokusläge: allt som inte hör till passet göms medan det pågår */
   const focus = !!activeW
+  const lastWeek = useMemo(() => weekSummary({ now, startDate: profile.startDate, workouts, sets, weighins }), [now, profile.startDate, workouts, sets, weighins])
   const highlights = useMemo(() => (endedToday ? doneHighlights(endedToday, sets) : []), [endedToday, sets])
 
   // Under passet göms menyn – den kommer tillbaka när man pausar (där finns också Avsluta)
@@ -198,7 +205,15 @@ export function Hem() {
 
       {/* Översikt på en rad, i klarspråk – passet ska synas direkt utan att scrolla */}
       <div className={cx('strip strip--two', 1)} style={vi(1)}>
-        <button type="button" className="strip-cell" onClick={() => scrollToId('vikt')} aria-label="Visa vikt">
+        <button
+          type="button"
+          className="strip-cell"
+          onClick={() => {
+            setWeighSignal((n) => n + 1)
+            scrollToId('vikt')
+          }}
+          aria-label={todayWeigh ? 'Ändra dagens vägning' : 'Väg dig'}
+        >
           <span className="label">Din vikt</span>
           <span className="strip-value num">
             {avgNow == null ? '–' : formatNumber(avgNow, 1)}
@@ -260,7 +275,7 @@ export function Hem() {
               <div>
                 <h1 className="today-title">Idag: {trainSession.title}</h1>
                 <p className="today-sub">
-                  {items.length} övningar · ca {Math.round(items.length * 10)} minuter
+                  {items.length} övningar · ca {Math.round(items.length * (trainShort ? 6 : 10))} minuter{trainShort ? ' · kortversion' : ''}
                   {activeW && ` · ${activeW.place === 'hemma' ? 'hemma' : 'gym'}`}
                   {trainDeload && ' · lättare vecka'}
                   {lowForm && ' · ta det lugnt idag'}
@@ -334,9 +349,35 @@ export function Hem() {
                 )}
               </>
             ) : (
-              <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => ensureWorkout()}>
-                Starta passet
-              </button>
+              <>
+                {/* Dagsformen frågas här, med ett tryck – inte som en egen sektion på startsidan */}
+                <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => (formDone ? ensureWorkout() : setAskMood(true))}>
+                  Starta passet
+                </button>
+                <button type="button" className="link-btn short-toggle" aria-pressed={shortPick} onClick={() => setShortPick((v) => !v)}>
+                  {shortPick ? (
+                    <>
+                      Kortversion vald – 2 set per övning, ingen avslutning. <span className="short-undo">Ångra</span>
+                    </>
+                  ) : (
+                    'Ont om tid? Kör en kortversion, ca 30 min'
+                  )}
+                </button>
+                {askMood && (
+                  <MoodSheet
+                    onPick={async (m) => {
+                      const d = await saveMood(now, m)
+                      setAskMood(false)
+                      await ensureWorkout(d)
+                    }}
+                    onSkip={async () => {
+                      setAskMood(false)
+                      await ensureWorkout()
+                    }}
+                    onClose={() => setAskMood(false)}
+                  />
+                )}
+              </>
             )}
 
             <SwipeDeck
@@ -358,6 +399,20 @@ export function Hem() {
                 if (l) db.sets.delete(l.id!)
               }}
               finale={
+                trainShort ? (
+                  <div className="finale">
+                    <span className="label">Kortversion</span>
+                    <p className="finale-title" style={{ marginTop: 'var(--s-1)' }}>
+                      Alla övningar klara
+                    </p>
+                    <p className="small muted" style={{ margin: 'var(--s-2) 0 var(--s-4)' }}>
+                      Ingen avslutning idag – ett kort pass är mycket bättre än inget.
+                    </p>
+                    <button type="button" className="btn btn--primary btn--block" onClick={endWorkout}>
+                      Avsluta passet
+                    </button>
+                  </div>
+                ) : (
                 <div className="finale">
                   <span className="label">Valfri avslutning · 6–8 min</span>
                   <a className="finale-title" href={href('ovningar', finisher.id)} style={{ display: 'block', textDecoration: 'none', marginTop: 'var(--s-1)' }}>
@@ -371,6 +426,7 @@ export function Hem() {
                     Avsluta passet
                   </button>
                 </div>
+                )
               }
             />
           </>
@@ -380,6 +436,7 @@ export function Hem() {
       {!focus && (
         <>
       {/* Installera på hemskärmen eller säkerhetskopia – högst en rad, under passet så att Starta syns direkt */}
+      <WeekSummaryLine summary={lastWeek} />
       <HomeNotice startedAt={profile.createdAt} />
 
       {/* Vikt: snitt, kurva och väg mot målet */}
@@ -403,19 +460,21 @@ export function Hem() {
             )}
           </div>
         </div>
+        {rawInWindow.length >= 3 && (
         <Sparkline
           label="Vikt, 7-dagarssnitt senaste 4 veckorna"
           domainX={[0, WINDOW - 1]}
           line={series.map((p) => ({ x: daysBetween(from, p.date), y: p.avg }))}
           dots={rawInWindow.map((w) => ({ x: daysBetween(from, w.date), y: w.kg }))}
         />
+        )}
         <GoalTrack start={profile.startWeightKg} goal={profile.goalWeightKg} current={avgNow} />
         {tooFast && (
           <p className="notice" style={{ marginTop: 'var(--s-3)' }}>
             Du har gått ned mer än 1 % i veckan två veckor i rad. Det ökar risken att tappa muskler – ät gärna lite mer, särskilt protein. Lagom takt för dig är {formatNumber(profile.startWeightKg * 0.005, 1)}–{formatNumber(profile.startWeightKg * 0.01, 1)} kg i veckan.
           </p>
         )}
-        <WeighIn key={todayWeigh?.kg ?? 'none'} date={now} todayKg={todayWeigh?.kg ?? null} lastKg={lastWeigh?.kg ?? null} />
+        <WeighIn key={todayWeigh?.kg ?? 'none'} date={now} todayKg={todayWeigh?.kg ?? null} lastKg={lastWeigh?.kg ?? null} openSignal={weighSignal} />
         <a className="link-btn panel-link" href={href('hem', 'kropp')}>
           Vikt och kropp – energi, midjemått och bilder
         </a>
@@ -439,29 +498,6 @@ export function Hem() {
         </button>
       </div>
 
-
-      {!formDone || editForm ? (
-        <Section title="Dagsform">
-          <FormCheck key={now} date={now} daily={daily} />
-          {editForm && formDone && (
-            <button type="button" className="link-btn" onClick={() => setEditForm(false)}>
-              Klar
-            </button>
-          )}
-        </Section>
-      ) : (
-        <Section title="Dagsform">
-          <div className="form-summary">
-            <span>
-              Sömn <strong className="num">{daily!.sleep}</strong> · Energi <strong className="num">{daily!.energy}</strong>
-              {lowForm ? ' – håll vikterna idag, ingen stress.' : ''}
-            </span>
-            <button type="button" className="link-btn" onClick={() => setEditForm(true)}>
-              Ändra
-            </button>
-          </div>
-        </Section>
-      )}
 
       <Section title="Utöver styrkan">
         <a className="row" href={href('pass', 'kondition')}>
