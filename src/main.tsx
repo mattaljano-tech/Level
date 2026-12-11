@@ -12,6 +12,7 @@ import '@fontsource/barlow-condensed/latin-700.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/app.css'
+import './styles/coach.css'
 
 import { App } from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
