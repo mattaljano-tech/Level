@@ -1,5 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { CaretDown, X } from '@phosphor-icons/react'
+import { Barbell, CaretDown, ChatCircleDots, HandWaving, Lightning, PaperPlaneRight, TrendUp, X } from '@phosphor-icons/react'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { today, weekStart } from '../logic/dates'
@@ -11,6 +11,7 @@ import { pickNudge, PAGE_LABEL, QUICK, type CoachPage, type Nudge } from './nudg
 import { retry, sendMessage, stop, useChat } from './chat'
 import { aiReady, markSeen, useCoachPrefs } from './store'
 import { V_PATH, V_VIEWBOX } from './vmark'
+import { CoachText } from './suggestions'
 
 /*
  * Den flytande coachen. Eget lager: läser data, skriver aldrig träningsdata.
@@ -18,20 +19,20 @@ import { V_PATH, V_VIEWBOX } from './vmark'
  */
 
 const SHOW_AFTER_MS = 1500
+const WORKOUT_QUICK = ['Maskinen är upptagen – vad kan jag köra i stället?', 'Det känns för tungt idag', 'Hur går passet?']
 const HIDE_AFTER_MS = 12000
+const CHIP_ICONS = [ChatCircleDots, Barbell, TrendUp, Lightning]
 
 function pageOf({ tab, sub }: Route): CoachPage {
   if (tab === 'hem') return sub === 'kropp' ? 'kropp' : 'hem'
   return tab
 }
 
-function Orb({ size, dot }: { size: number; dot?: boolean }) {
+function Orb({ size, dot, big }: { size: number; dot?: boolean; big?: boolean }) {
   return (
-    <span className="coach-orb" style={{ width: size, height: size }} aria-hidden>
-      <span className="coach-orb-dash" />
-      <svg className="coach-orb-arc" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="28.5" />
-      </svg>
+    <span className={big ? 'coach-orb coach-orb--big' : 'coach-orb'} style={{ width: size, height: size }} aria-hidden>
+      <span className="coach-orb-glow" />
+      <span className="coach-orb-ring" />
       <span className="coach-orb-core">
         <svg viewBox={V_VIEWBOX}>
           <path fill="currentColor" d={V_PATH} />
@@ -111,7 +112,7 @@ function CoachDock() {
           </div>
         )}
         <button type="button" className="coach-avatar" aria-label="Öppna coachen" aria-expanded={open} onClick={() => setOpen(true)}>
-          <Orb size={60} dot={!!fresh && !bubble} />
+          <Orb size={60} dot={!!fresh && !bubble && activeId == null} />
         </button>
       </div>
       {open && (
@@ -156,6 +157,8 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
   const online = useOnline()
   const { messages, busy } = useChat()
   const [draft, setDraft] = useState('')
+  const training = useLive(() => db.kv.get(ACTIVE_KEY).then((r) => !!r), []) ?? false
+  const chips = training ? WORKOUT_QUICK : QUICK[page]
 
   useEffect(() => {
     // På mobil öppnas inte tangentbordet av sig självt
@@ -181,15 +184,21 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
   const status = !ready ? 'LOKALA TIPS' : online ? 'ANSLUTEN' : 'OFFLINE'
   const thinking = busy && last?.role === 'assistant' && !last.text
 
+  const empty = messages.length === 0
+  const greeting = training ? 'Pass pågår' : `Hej${first ? ` ${first}` : ''}`
+  const heading = training ? 'Behöver du byta eller justera något?' : 'Vad kan jag hjälpa dig med?'
+
   return (
     <div className="coach-wrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section className="coach-sheet" role="dialog" aria-modal="true" aria-label="Coach">
         <div className="coach-grab" aria-hidden />
         <header className="coach-head">
-          <Orb size={52} />
+          {!empty && <Orb size={40} />}
           <div className="coach-head-text">
-            <div className="coach-title">
-              COACH
+            {!empty && <div className="coach-title">Coach</div>}
+            <div className="coach-status">
+              <span className={online || !ready ? 'coach-pulse' : 'coach-pulse coach-pulse--off'} aria-hidden />
+              {status} · {training ? 'PASS PÅGÅR' : PAGE_LABEL[page].toUpperCase()}
               <span className={busy ? 'coach-eq coach-eq--live' : 'coach-eq'} aria-hidden>
                 <span />
                 <span />
@@ -198,34 +207,28 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
                 <span />
               </span>
             </div>
-            <div className="coach-status">
-              <span className={online || !ready ? 'coach-pulse' : 'coach-pulse coach-pulse--off'} aria-hidden />
-              {status} · {PAGE_LABEL[page].toUpperCase()}
-            </div>
           </div>
-          <button ref={closeRef} type="button" className="coach-x coach-x--lg" aria-label="Minimera coachen" onClick={onClose}>
-            <CaretDown size={22} aria-hidden />
+          <button ref={closeRef} type="button" className="coach-round" aria-label="Minimera coachen" onClick={onClose}>
+            <CaretDown size={20} aria-hidden />
           </button>
         </header>
 
         <div className="coach-body" aria-live="polite">
-          <div className="coach-data">{stats}</div>
-          {nudge ? (
-            <>
-              <p className="coach-msg">{nudge.text}</p>
-              <p className="coach-basis">Bygger på: {nudge.basis}</p>
-            </>
-          ) : (
-            <p className="coach-msg">Hej{first ? ` ${first}` : ''}! Vad funderar du på?</p>
+          {empty && (
+            <div className="coach-hero">
+              <span className="coach-hello">
+                <HandWaving size={16} aria-hidden /> {greeting}
+              </span>
+              <Orb size={148} big />
+              <h2 className="coach-hero-title">{heading}</h2>
+              {!training && <p className="coach-hero-sub">{nudge ? nudge.text : stats}</p>}
+            </div>
           )}
 
           {!ready && (
-            <div className="coach-hud">
-              <div className="coach-hud-head">
-                <span>AI-CHATT</span>
-                <span className="coach-hud-dim">AVSTÄNGD</span>
-              </div>
-              <p>Slå på chatten under Inställningar → Coach. Där ser du också vad som skickas till AI-tjänsten.</p>
+            <div className="coach-glass">
+              <p className="coach-glass-title">AI-chatten är avstängd</p>
+              <p>Slå på den under Inställningar → Coach. Där ser du också vad som skickas.</p>
               <a className="coach-link" href={href('installningar')} onClick={onClose}>
                 Till inställningarna
               </a>
@@ -234,7 +237,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
 
           {messages.map((m, i) =>
             m.role === 'user' ? (
-              <p key={m.id} className="coach-msg coach-msg--me">
+              <p key={m.id} className="coach-me">
                 {m.text}
               </p>
             ) : m.error ? (
@@ -247,10 +250,7 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
                 )}
               </div>
             ) : m.text ? (
-              <p key={m.id} className="coach-msg">
-                {m.text}
-                {busy && i === messages.length - 1 && <span className="coach-caret" aria-hidden />}
-              </p>
+              <CoachText key={m.id} text={m.text} streaming={busy && i === messages.length - 1} />
             ) : null,
           )}
           {thinking && (
@@ -260,18 +260,24 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
               <span />
             </p>
           )}
-
-          {ready && messages.length === 0 && (
-            <div className="coach-chips">
-              {QUICK[page].map((q) => (
-                <button key={q} type="button" className="coach-chip" onClick={() => send(q)} disabled={!online}>
-                  {q}
-                </button>
-              ))}
-            </div>
-          )}
           <div ref={endRef} />
         </div>
+
+        {ready && !busy && (empty || training) && (
+          <div className={empty ? 'coach-chips coach-chips--center' : 'coach-chips'}>
+            {chips.map((q, i) => {
+              const Icon = CHIP_ICONS[i % CHIP_ICONS.length]
+              return (
+                <button key={q} type="button" className="coach-chip" onClick={() => send(q)} disabled={!online}>
+                  <span className="coach-chip-icon" aria-hidden>
+                    <Icon size={16} />
+                  </span>
+                  {q}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         <form
           className="coach-form"
@@ -280,35 +286,35 @@ function CoachSheet({ page, nudge, name, stats, onClose }: { page: CoachPage; nu
             send(draft)
           }}
         >
-          <label htmlFor="coach-input" className="sr-only">
-            Fråga coachen
-          </label>
-          <input
-            ref={inputRef}
-            id="coach-input"
-            className="coach-input"
-            type="text"
-            enterKeyHint="send"
-            autoComplete="off"
-            maxLength={1000}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={!ready ? 'Chatten är avstängd' : online ? 'Fråga coachen…' : 'Coachen behöver nät'}
-            disabled={!ready}
-          />
-          {busy ? (
-            <button type="button" className="coach-send" aria-label="Stoppa svaret" onClick={stop}>
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-                <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
-              </svg>
-            </button>
-          ) : (
-            <button type="submit" className="coach-send" aria-label="Skicka" disabled={!ready || !online || !draft.trim()}>
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
-                <path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
+          <div className="coach-field">
+            <label htmlFor="coach-input" className="sr-only">
+              Fråga coachen
+            </label>
+            <input
+              ref={inputRef}
+              id="coach-input"
+              className="coach-input"
+              type="text"
+              enterKeyHint="send"
+              autoComplete="off"
+              maxLength={1000}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={!ready ? 'Chatten är avstängd' : online ? 'Fråga coachen…' : 'Coachen behöver nät'}
+              disabled={!ready}
+            />
+            {busy ? (
+              <button type="button" className="coach-send" aria-label="Stoppa svaret" onClick={stop}>
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+                  <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
+                </svg>
+              </button>
+            ) : (
+              <button type="submit" className="coach-send" aria-label="Skicka" disabled={!ready || !online || !draft.trim()}>
+                <PaperPlaneRight size={18} weight="fill" aria-hidden />
+              </button>
+            )}
+          </div>
         </form>
       </section>
     </div>

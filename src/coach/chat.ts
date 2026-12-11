@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CoachPage } from './nudges'
 import { aiReady, getCoachPrefs } from './store'
+import { buildContext } from './context'
 
 /*
  * Chatten med coachen. Historiken ligger kvar när arket minimeras.
@@ -57,7 +58,7 @@ function errorText(status: number | null): string {
   return 'Något gick fel hos coachen. Försök igen om en stund.'
 }
 
-async function run(page: CoachPage, context: string, replyId: number) {
+async function run(page: CoachPage, replyId: number) {
   const prefs = getCoachPrefs()
   // Bara riktiga utbyten skickas – misslyckade svar och tomma rader hoppas över
   const history = state.messages
@@ -68,6 +69,13 @@ async function run(page: CoachPage, context: string, replyId: number) {
   if (!navigator.onLine) {
     patchMsg(replyId, { error: errorText(null) })
     return
+  }
+
+  let context = ''
+  try {
+    context = await buildContext(page)
+  } catch (e) {
+    console.error('[LEVEL] coach-underlag', e)
   }
 
   controller = new AbortController()
@@ -111,21 +119,21 @@ async function run(page: CoachPage, context: string, replyId: number) {
   }
 }
 
-export function sendMessage(text: string, page: CoachPage, context = '') {
+export function sendMessage(text: string, page: CoachPage) {
   const t = text.trim()
   if (!t || state.busy || !aiReady(getCoachPrefs())) return
   const user: ChatMsg = { id: nextId++, role: 'user', text: t }
   const reply: ChatMsg = { id: nextId++, role: 'assistant', text: '' }
   set({ messages: [...state.messages, user, reply], busy: true })
-  void run(page, context, reply.id)
+  void run(page, reply.id)
 }
 
 /** Försök igen med samma fråga */
-export function retry(replyId: number, page: CoachPage, context = '') {
+export function retry(replyId: number, page: CoachPage) {
   if (state.busy) return
   patchMsg(replyId, { error: undefined, text: '' })
   set({ busy: true })
-  void run(page, context, replyId)
+  void run(page, replyId)
 }
 
 export function stop() {
