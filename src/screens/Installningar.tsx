@@ -12,7 +12,8 @@ import { SpotifySettings } from '../components/spotify'
 import { useProfile } from '../profile'
 import { href } from '../router'
 import { useSettings, type NavPlacement, type ThemePref } from '../settings'
-import { setCoachEnabled, useCoachPrefs } from '../coach/store'
+import { aiReady, setCoachAi, setCoachEnabled, useCoachPrefs } from '../coach/store'
+import { clearChat } from '../coach/chat'
 
 const EQUIPMENT: Equipment[] = ['hantlar', 'kettlebell', 'gummiband', 'chinsstang', 'bank']
 
@@ -181,11 +182,12 @@ export function Installningar() {
         <div className="rows">
           <CheckRow
             label="Visa coachen"
-            sub="Korta tips nere till höger, byggda på din egen träning. Inget skickas någonstans – allt räknas i telefonen."
+            sub="Korta tips nere till höger, byggda på din egen träning. Tipsen räknas i telefonen."
             checked={coach.enabled}
             onChange={setCoachEnabled}
           />
         </div>
+        {coach.enabled && <CoachAiSettings />}
       </Section>
 
       <Section title="Om appen">
@@ -198,6 +200,39 @@ export function Installningar() {
         </div>
       </Section>
     </>
+  )
+}
+
+function CoachAiSettings() {
+  const c = useCoachPrefs()
+  const [hint, setHint] = useState<string | null>(null)
+  const filled = /^https:\/\/\S+$/.test(c.url.trim()) && c.code.trim().length >= 4
+  return (
+    <div style={{ marginTop: 'var(--s-4)' }}>
+      <p className="field-hint" style={{ marginBottom: 'var(--s-3)' }}>
+        <strong>AI-chatten</strong> skickar din fråga, de senaste meddelandena och vilken sida du är på till LEVEL:s server, som frågar Claude (Anthropic). Bilder, namn och Spotify
+        skickas aldrig. Servern sparar inget av det du skriver.
+      </p>
+      <TextInput label="Coachens adress" value={c.url} autoComplete="off" hint="Börjar med https://" onChange={(v) => setCoachAi({ url: v.trim() })} />
+      <TextInput label="Din kod" value={c.code} autoComplete="off" onChange={(v) => setCoachAi({ code: v.trim() })} />
+      <div className="rows" style={{ marginTop: 'var(--s-3)' }}>
+        <CheckRow
+          label="Slå på AI-chatten"
+          sub={aiReady(c) ? 'På. Du kan chatta med coachen.' : 'Jag förstår vad som skickas och vill använda chatten.'}
+          checked={c.aiOn}
+          onChange={(on) => {
+            if (on && !filled) {
+              setHint('Fyll i adress och kod först.')
+              return
+            }
+            setHint(null)
+            setCoachAi({ aiOn: on })
+            if (!on) clearChat()
+          }}
+        />
+      </div>
+      {hint && <p className="field-hint" style={{ color: 'var(--accent-text)' }}>{hint}</p>}
+    </div>
   )
 }
 
