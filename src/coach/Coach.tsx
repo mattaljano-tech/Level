@@ -1,9 +1,10 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Barbell, CaretDown, CaretRight, FirstAid, House, Moon, Timer, ChatCircleDots, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
+import { ArrowRight, ArrowsLeftRight, Barbell, CaretDown, CaretRight, FirstAid, House, Moon, Timer, ChatCircleDots, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { today, weekStart } from '../logic/dates'
 import { programPosition } from '../logic/program'
+import { SESSION_BY_ID } from '../data/program'
 import { ACTIVE_KEY, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href, useRoute, type Route } from '../router'
@@ -11,12 +12,12 @@ import { pickNudge, PAGE_LABEL, QUICK, type CoachPage, type Nudge } from './nudg
 import { addLocal, retry, sendMessage, stop, useChat } from './chat'
 import { getPlan, usePlan } from './plan'
 import { parseReplies } from './suggestions'
-import { FEEL_KEY, LOCAL_CHIPS, runChip } from './actions'
-import { alternativesFor } from './context'
+import { LOCAL_CHIPS, runChip } from './actions'
+import { FEEL_KEY } from './keys'
 import { aiReady, markSeen, setCoachAi, useCoachPrefs } from './store'
 import { canListen, canSpeak, stopSpeaking, useDictation } from './voice'
 import { V_PATH, V_VIEWBOX } from './vmark'
-import { CoachText, Suggestion } from './suggestions'
+import { CoachText } from './suggestions'
 
 /*
  * Den flytande coachen. Eget lager: läser data, skriver aldrig träningsdata.
@@ -24,7 +25,7 @@ import { CoachText, Suggestion } from './suggestions'
  */
 
 const SHOW_AFTER_MS = 1500
-const WORKOUT_QUICK = ['Maskinen är upptagen – vad kan jag köra i stället?', 'Det känns för tungt idag', 'Hur går passet?']
+const WORKOUT_QUICK = ['Upptaget – byt övning', 'Det känns för tungt', 'Hur går passet?']
 const HIDE_AFTER_MS = 12000
 const CHIP_ICONS = [ChatCircleDots, Barbell, TrendUp, Lightning]
 
@@ -37,6 +38,8 @@ const CHIP_ICON: Record<string, typeof Barbell> = {
   'Ja, lättare': Moon,
   'Ont någonstans': FirstAid,
   'Kör som vanligt': Lightning,
+  'Upptaget – byt övning': ArrowsLeftRight,
+  'Det känns för tungt': Barbell,
   'Till passet': ArrowRight,
 }
 function checkinChips(place: 'gym' | 'hemma') {
@@ -74,75 +77,46 @@ function CoachDock() {
   const feel = useLive(() => db.kv.get(FEEL_KEY), [])?.value as Record<number, string> | undefined
   const active = useLive(() => db.kv.get(ACTIVE_KEY), [])?.value as ActiveState | undefined
   const activeId = active?.workoutId ?? null
-  const activeW = workouts.find((w) => w.id === activeId && !w.endedAt)
 
   const [open, setOpen] = useState(false)
   const [bubble, setBubble] = useState<Nudge | null>(null)
-  const [expanded, setExpanded] = useState(false)
 
   // Vänta tills seten laddats så att bubblan bygger på all data
   const nudge = sets ? pickNudge(page, { profile, workouts, sets, weighins, waist, daily, activeWorkoutId: activeId, feel }, now) : null
   const fresh = nudge && !prefs.seen.includes(nudge.id) ? nudge : null
 
-  // Under passet: vid varje ny övning frågar coachen om maskinen är ledig
-  const alt = active && activeW ? alternativesFor(active, activeW.place, profile.equipment, activeW.sessionId) : null
+  // Under passet: en enda fråga, ungefär halvvägs – så du vet att coachen finns
+  const activeW = workouts.find((w) => w.id === activeId && !w.endedAt)
+  const total = activeW ? SESSION_BY_ID[activeW.sessionId].slots.length : 0
   const resting = !!active?.rest && active.rest.endsAt > Date.now()
-  const passQ: Nudge | null =
-    active && activeW && alt && alt.list.length > 0 && !active.pausedAt
-      ? {
-          id: `pass-${activeW.id}-${active.current}`,
-          text: `${alt.current.name}. Upptaget eller saknas?`,
-          basis: 'Byte av övning',
-          chips: ['Visa alternativ'],
-        }
+  const passHello: Nudge | null =
+    activeW && active && !active.pausedAt && total > 1 && active.current === Math.floor(total / 2)
+      ? { id: `pass-mitt-${activeW.id}`, text: 'Hur går det? Säg till om något är upptaget eller känns fel.', basis: '', chips: ['Bra', 'Det är tungt', 'Byt övning'], primary: false }
       : null
-  const freshPass = passQ && !prefs.seen.includes(passQ.id) ? passQ : null
+  const freshHello = passHello && !resting && !prefs.seen.includes(passHello.id) ? passHello : null
 
   // Ny sida = ny chans till en bubbla; aldrig när chatten är öppen
   useEffect(() => {
     setBubble(null)
-    setExpanded(false)
   }, [page])
   useEffect(() => {
-    const q = activeId != null ? (resting ? null : freshPass) : fresh
+    const q = activeId != null ? freshHello : fresh
     if (!q || open || bubble) return
     const t = window.setTimeout(
       () => {
         setBubble(q)
-        setExpanded(false)
         markSeen(q.id)
       },
-      activeId != null ? 900 : SHOW_AFTER_MS,
+      SHOW_AFTER_MS,
     )
     return () => window.clearTimeout(t)
-  }, [fresh?.id, freshPass?.id, open, activeId, bubble, resting])
-  // Bubblan stängs av sig själv – men inte medan man tittar på alternativen
+  }, [fresh?.id, freshHello?.id, open, activeId, bubble])
+  // Bubblan stängs av sig själv
   useEffect(() => {
-    if (!bubble || expanded) return
-    const t = window.setTimeout(() => setBubble(null), bubble.brief ? 4000 : bubble.id.startsWith('pass-') ? 9000 : HIDE_AFTER_MS)
+    if (!bubble) return
+    const t = window.setTimeout(() => setBubble(null), bubble.brief ? 6000 : HIDE_AFTER_MS)
     return () => window.clearTimeout(t)
-  }, [bubble, expanded])
-  // Ny övning: stäng en gammal fråga
-  useEffect(() => {
-    if (bubble?.id.startsWith('pass-')) {
-      setBubble(null)
-      setExpanded(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.current, activeId])
-
-  // Efter ett byte i bubblan: bekräfta kort och stäng
-  const curId = alt?.current.id
-  const lastCur = useRef(curId)
-  useEffect(() => {
-    if (expanded && curId && lastCur.current && curId !== lastCur.current) {
-      setExpanded(false)
-      setBubble({ id: `bytt-${curId}`, text: `Klart – ${alt!.current.name} i stället.`, basis: '', brief: true })
-    }
-    lastCur.current = curId
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curId])
-
+  }, [bubble])
   // Extra luft längst ned på sidorna så avataren aldrig täcker innehåll
   useEffect(() => {
     const root = document.documentElement
@@ -159,12 +133,10 @@ function CoachDock() {
   const tip = !!bubble && !open
   const openSheet = () => {
     setBubble(null)
-    setExpanded(false)
     setOpen(true)
   }
 
   const onChip = async (label: string) => {
-    if (label === 'Visa alternativ') return setExpanded(true)
     const ok = aiReady(prefs) && navigator.onLine
     const r = await runChip(label, { equipment: profile.equipment, aiOk: ok })
     if (!r) {
@@ -192,7 +164,7 @@ function CoachDock() {
       {/* Coachen sitter i skärmens kant och pratar ut mot sidan */}
       <div className="coach-dock">
         {tip && (
-          <div className={expanded ? 'coach-tip coach-tip--wide' : 'coach-tip'} role="status">
+          <div className="coach-tip" role="status">
             <div className="coach-tip-top">
               <button type="button" className="coach-tip-text" onClick={openSheet}>
                 {bubble!.text}
@@ -203,29 +175,18 @@ function CoachDock() {
                 aria-label="Stäng"
                 onClick={() => {
                   setBubble(null)
-                  setExpanded(false)
                 }}
               >
                 <X size={16} aria-hidden />
               </button>
             </div>
-            {bubble!.chips && !expanded && (
+            {bubble!.chips && (
               <div className="coach-tip-chips">
                 {bubble!.chips.map((c, i) => (
                   <button key={c} type="button" className={i === 0 && bubble!.primary !== false ? 'coach-pill coach-pill--main' : 'coach-pill'} onClick={() => void onChip(c)}>
                     {c}
                   </button>
                 ))}
-              </div>
-            )}
-            {expanded && alt && (
-              <div className="coach-tip-alts">
-                {alt.list.slice(0, 3).map((e) => (
-                  <Suggestion key={e.id} id={e.id} />
-                ))}
-                <button type="button" className="link-btn coach-tip-more" onClick={openSheet}>
-                  Fler förslag i chatten
-                </button>
               </div>
             )}
           </div>

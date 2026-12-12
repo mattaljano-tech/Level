@@ -11,7 +11,7 @@ import { rollingAverage, weeklyRate } from '../logic/stats'
 import { buildItems } from '../logic/training'
 import type { CoachPage } from './nudges'
 import { getPlan } from './plan'
-import { FEEL_KEY } from './actions'
+import { FEEL_KEY } from './keys'
 
 /*
  * Underlaget till coachen. Allt räknas här med appens egen logik och skickas

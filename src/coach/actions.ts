@@ -3,6 +3,9 @@ import { EQUIPMENT_LABEL, type Equipment } from '../data/types'
 import { db } from '../db/db'
 import { today } from '../logic/dates'
 import { patchPlan } from './plan'
+import { FEEL_KEY } from './keys'
+import { ACTIVE_KEY, type ActiveState } from '../logic/active'
+import { alternativesFor } from './context'
 
 /*
  * Knappar som appen sköter själv – i bubblan och i chatten.
@@ -23,8 +26,6 @@ export interface ChipResult {
 export const BODY_PARTS = ['Knä', 'Axel', 'Ländrygg', 'Höft', 'Armbåge eller handled']
 const BODY: Record<string, string> = { Knä: 'knät', Axel: 'axeln', Ländrygg: 'ländryggen', Höft: 'höften', 'Armbåge eller handled': 'armbågen eller handleden' }
 
-/** Känslan efter passet, per pass-id. Används i coachens underlag. */
-export const FEEL_KEY = 'coachFeel'
 
 async function saveFeel(label: string) {
   const ended = (await db.workouts.toArray()).filter((w) => w.endedAt).sort((a, b) => b.endedAt! - a.endedAt!)[0]
@@ -49,6 +50,13 @@ export const LOCAL_CHIPS = new Set([
   'Lagom',
   'Tungt',
   'Till passet',
+  'Upptaget – byt övning',
+  'Byt övning',
+  'Det känns för tungt',
+  'Det är tungt',
+  'Bra',
+  'Bra nu',
+  'Fortfarande ont',
   ...BODY_PARTS,
 ])
 
@@ -80,19 +88,40 @@ export async function runChip(label: string, opts: { equipment: Equipment[]; aiO
       return { reply: 'Kör hårt! Passet ligger klart.' }
     case 'Lätt':
       await saveFeel(label)
-      return { reply: 'Snyggt. Klarar du toppen av repintervallet ökar appen vikten nästa gång.' }
+      return { reply: 'Snyggt! Där du klarade toppen av intervallet ökar appen vikten nästa gång.' }
     case 'Lagom':
       await saveFeel(label)
-      return { reply: 'Perfekt nivå. Fortsätt så.' }
+      return { reply: 'Perfekt nivå. Appen fortsätter som planerat.' }
     case 'Tungt':
       await saveFeel(label)
-      return { reply: 'Noterat. Appen höjer bara när du klarar alla reps, så det reglerar sig självt. Sov och ät gott.' }
+      return { reply: 'Noterat – nästa pass håller appen vikterna. Sov och ät gott.' }
+    case 'Bra':
+      return { reply: 'Grymt, kör på!' }
+    case 'Det är tungt':
+      return { reply: 'Okej. Kör resten med bra teknik och logga det du klarar – appen sänker vikten själv om det behövs.' }
+    case 'Bra nu':
+      return { reply: 'Skönt! Kör på, men känn efter och hoppa över det som gör ont.' }
     case 'Ont någonstans':
+    case 'Fortfarande ont':
     case 'Något gjorde ont':
       if (label === 'Något gjorde ont') await saveFeel('ont')
       return { reply: 'Var gör det ont?', chips: BODY_PARTS }
     case 'Till passet':
       return { close: true }
+    case 'Byt övning':
+    case 'Upptaget – byt övning': {
+      const active = (await db.kv.get(ACTIVE_KEY))?.value as ActiveState | undefined
+      const w = active ? await db.workouts.get(active.workoutId) : undefined
+      const alt = active && w && !w.endedAt ? alternativesFor(active, w.place, opts.equipment, w.sessionId) : null
+      if (!alt || !alt.list.length) return { reply: 'Jag hittar inget likvärdigt byte för den här övningen just nu.' }
+      // Koderna visas som kort med bild, video och Byt-knapp
+      return { reply: `Likvärdiga byten för ${alt.current.name}:\n${alt.list.slice(0, 3).map((e) => `[[${e.id}]]`).join(' ')}`, chips: ['Upptaget – byt övning', 'Det känns för tungt'] }
+    }
+    case 'Det känns för tungt':
+      return {
+        reply: 'Gör så många reps du klarar med bra teknik och logga dem som de blev. Kommer du under botten av intervallet två pass i rad sänker appen vikten själv.',
+        chips: ['Upptaget – byt övning', 'Hur går passet?'],
+      }
   }
   if (BODY[label]) {
     const part = BODY[label]

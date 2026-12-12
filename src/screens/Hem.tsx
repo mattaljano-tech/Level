@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Pause, Play } from '@phosphor-icons/react'
 import { GoalTrack, Sparkline, WeekBlocks, WeekColumns } from '../components/charts'
-import { MoodSheet, ProteinCheck, SwipeDeck, WeighIn, saveMood } from '../components/home'
+import { MoodSheet, ProteinCheck, SwipeDeck, WeighIn, moodOf, saveMood } from '../components/home'
 import { Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/ui'
 import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
@@ -23,6 +23,7 @@ import { useProfile } from '../profile'
 import { href } from '../router'
 import { HomeNotice, WeekSummaryLine } from '../components/notices'
 import { clearPlan, patchPlan, usePlan } from '../coach/plan'
+import { FEEL_KEY } from '../coach/keys'
 
 const WINDOW = 28
 const STREAK_WEEKS = 8
@@ -124,7 +125,11 @@ export function Hem() {
   const trainPlace = activeW?.place ?? place
   const trainDeload = activeW?.deload ?? deload
   const trainShort = activeW ? !!activeW.short : shortPick
-  const lowForm = activeW ? isLowForm({ date: activeW.date, sleep: activeW.sleep ?? undefined, energy: activeW.energy ?? undefined }) : isLowForm(daily)
+  // Kändes förra passet tungt håller appen vikterna nästa pass – om du inte säger att du är pigg idag
+  const feel = useLive(() => db.kv.get(FEEL_KEY), [])?.value as Record<number, string> | undefined
+  const lastEnded = workouts.filter((w) => w.endedAt).sort((a, b) => b.endedAt! - a.endedAt!)[0]
+  const heavyHold = !activeW && !!lastEnded?.id && feel?.[lastEnded.id] === 'tungt' && moodOf(daily) !== 'pigg'
+  const lowForm = activeW ? isLowForm({ date: activeW.date, sleep: activeW.sleep ?? undefined, energy: activeW.energy ?? undefined }) || !!activeW.hold : isLowForm(daily) || heavyHold
   const items = buildItems({
     session: trainSession,
     place: trainPlace,
@@ -145,6 +150,7 @@ export function Hem() {
   const ensureWorkout = async (dailyNow: Daily | undefined = daily): Promise<{ w: Workout; st: ActiveState }> => {
     if (activeW && active) return { w: activeW, st: active }
     const id = await startWorkout(session.id, place, deload, dailyNow, shortPick)
+    if (heavyHold) await db.workouts.update(id, { hold: true })
     if (plan?.swaps && Object.keys(plan.swaps).length) await patchActive({ swaps: plan.swaps })
     clearPlan()
     const w = (await db.workouts.get(id))!
@@ -288,7 +294,7 @@ export function Hem() {
                   {items.length} övningar · ca {Math.round(items.length * (trainShort ? 6 : 10))} minuter{trainShort ? ' · kortversion' : ''}
                   {activeW && ` · ${activeW.place === 'hemma' ? 'hemma' : 'gym'}`}
                   {trainDeload && ' · lättare vecka'}
-                  {lowForm && ' · ta det lugnt idag'}
+                  {lowForm && (heavyHold || activeW?.hold ? ' · samma vikter som sist, förra passet var tungt' : ' · ta det lugnt idag')}
                 </p>
               </div>
               {!activeW && (

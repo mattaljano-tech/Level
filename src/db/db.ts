@@ -49,6 +49,8 @@ export interface Workout {
   pausedMs?: number
   /** Kortpass: högst två set per övning, ingen avslutning */
   short?: boolean
+  /** Vikterna hålls – förra passet kändes tungt */
+  hold?: boolean
 }
 
 export interface SetLog {
