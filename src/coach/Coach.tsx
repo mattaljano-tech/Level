@@ -1,5 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Barbell, CaretDown, FirstAid, House, Moon, Timer, ChatCircleDots, HandWaving, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
+import { ArrowRight, Barbell, CaretDown, CaretRight, FirstAid, House, Moon, Timer, ChatCircleDots, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { today, weekStart } from '../logic/dates'
@@ -62,17 +62,13 @@ function pageOf({ tab, sub }: Route): CoachPage {
   return tab
 }
 
-function Orb({ size, dot, big, live }: { size: number; dot?: boolean; big?: boolean; live?: boolean }) {
+/** V:et ur loggan i en rund platta */
+function Mono({ live }: { live?: boolean }) {
   return (
-    <span className={`coach-orb${big ? ' coach-orb--big' : ''}${live ? ' coach-orb--live' : ''}`} style={{ width: size, height: size }} aria-hidden>
-      <span className="coach-orb-glow" />
-      <span className="coach-orb-ring" />
-      <span className="coach-orb-core">
-        <svg viewBox={V_VIEWBOX}>
-          <path fill="currentColor" d={V_PATH} />
-        </svg>
-      </span>
-      {dot && <span className="coach-orb-dot" />}
+    <span className={live ? 'coach-mono coach-mono--live' : 'coach-mono'} aria-hidden>
+      <svg viewBox={V_VIEWBOX}>
+        <path fill="currentColor" d={V_PATH} />
+      </svg>
     </span>
   )
 }
@@ -128,32 +124,27 @@ function CoachDock() {
   const ws = weekStart(now)
   const thisWeek = workouts.filter((w) => w.endedAt && w.date >= ws).length
 
+  const tip = !!bubble && !open
+  const openSheet = () => {
+    setBubble(null)
+    setOpen(true)
+  }
+
   return (
     <>
       <div className="coach-dock">
-        {bubble && !open && (
-          <div className="coach-bubble" role="status">
-            <div className="coach-bubble-head">
-              <span className="coach-pulse" aria-hidden />
-              <span className="coach-kicker">COACH</span>
-              <button type="button" className="coach-x" aria-label="Stäng tipset" onClick={() => setBubble(null)}>
-                <X size={14} aria-hidden />
-              </button>
-            </div>
-            <button type="button" className="coach-bubble-text" onClick={() => {
-                setBubble(null)
-                setOpen(true)
-              }}>
-              {bubble.text}
+        <div className={tip ? 'coach-say coach-say--tip' : 'coach-say'} role={tip ? 'status' : undefined}>
+          <button type="button" className="coach-say-main" aria-label={tip ? undefined : 'Öppna coachen'} aria-expanded={open} onClick={openSheet}>
+            <Mono />
+            {tip && <span className="coach-say-text">{bubble!.text}</span>}
+          </button>
+          {tip && (
+            <button type="button" className="coach-x" aria-label="Stäng tipset" onClick={() => setBubble(null)}>
+              <X size={16} aria-hidden />
             </button>
-          </div>
-        )}
-        <button type="button" className="coach-avatar" aria-label="Öppna coachen" aria-expanded={open} onClick={() => {
-                setBubble(null)
-                setOpen(true)
-              }}>
-          <Orb size={60} dot={!!fresh && !bubble && activeId == null} />
-        </button>
+          )}
+          {!tip && fresh && activeId == null && <span className="coach-dot" aria-hidden />}
+        </div>
       </div>
       {open && (
         <CoachSheet
@@ -161,7 +152,7 @@ function CoachDock() {
           nudge={nudge}
           doneToday={workouts.some((w) => w.endedAt && w.date === now)}
           name={profile.name}
-          stats={`VECKA ${week} · ${thisWeek}/${profile.sessionsPerWeek} PASS`}
+          stats={`Vecka ${week}, ${thisWeek} av ${profile.sessionsPerWeek} pass hittills.`}
           onClose={() => {
             setOpen(false)
             if (fresh) markSeen(fresh.id)
@@ -281,9 +272,9 @@ function CoachSheet({ page, nudge, name, stats, doneToday, onClose }: { page: Co
       <section className="coach-sheet" role="dialog" aria-modal="true" aria-label="Coach">
         <div className="coach-grab" aria-hidden />
         <header className="coach-head">
-          {!empty && <Orb size={40} live={dictation.listening || busy} />}
+          <Mono live={dictation.listening || busy} />
           <div className="coach-head-text">
-            {!empty && <div className="coach-title">Coach</div>}
+            <div className="coach-title">Coach</div>
             <div className="coach-status">
               <span className={online || !ready ? 'coach-pulse' : 'coach-pulse coach-pulse--off'} aria-hidden />
               {status} · {training ? 'PASS PÅGÅR' : PAGE_LABEL[page].toUpperCase()}
@@ -318,12 +309,8 @@ function CoachSheet({ page, nudge, name, stats, doneToday, onClose }: { page: Co
         <div className="coach-body" aria-live="polite">
           {empty && (
             <div className="coach-hero">
-              <span className="coach-hello">
-                <HandWaving size={16} aria-hidden /> {greeting}
-              </span>
-              <Orb size={checkin ? 124 : 148} big live={dictation.listening || busy} />
               <h2 className="coach-hero-title">{heading}</h2>
-              {!training && <p className="coach-hero-sub">{nudge ? nudge.text : stats}</p>}
+              <p className="coach-hero-sub">{training ? 'Fråga om övningar och byten – eller prata.' : nudge ? nudge.text : `${greeting}! ${stats}`}</p>
             </div>
           )}
 
@@ -365,17 +352,16 @@ function CoachSheet({ page, nudge, name, stats, doneToday, onClose }: { page: Co
         </div>
 
         {!busy && !dictation.listening && chips.some((q) => CHECKIN[q] || ready) && (
-          <div className={empty ? 'coach-chips coach-chips--center' : 'coach-chips'}>
+          <div className="coach-rows">
             {chips.map((q, i) => {
               const local = !!CHECKIN[q]
               if (!local && !ready) return null
               const Icon = CHIP_ICON[q] ?? CHIP_ICONS[i % CHIP_ICONS.length]
               return (
-                <button key={q} type="button" className="coach-chip" onClick={() => void tap(q)} disabled={!local && !online}>
-                  <span className="coach-chip-icon" aria-hidden>
-                    <Icon size={16} />
-                  </span>
-                  {q}
+                <button key={q} type="button" className="coach-row" onClick={() => void tap(q)} disabled={!local && !online}>
+                  <Icon size={18} className="coach-row-icon" aria-hidden />
+                  <span className="coach-row-label">{q}</span>
+                  <CaretRight size={16} className="coach-row-caret" aria-hidden />
                 </button>
               )
             })}
