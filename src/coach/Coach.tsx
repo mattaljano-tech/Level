@@ -1,18 +1,19 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Barbell, CaretDown, CaretRight, FirstAid, House, Moon, Timer, ChatCircleDots, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
+import { ArrowRight, ArrowsLeftRight, Barbell, CaretDown, CaretRight, FirstAid, House, Moon, Timer, ChatCircleDots, Lightning, Microphone, PaperPlaneRight, SpeakerHigh, SpeakerSlash, TrendUp, X } from '@phosphor-icons/react'
 import { db } from '../db/db'
 import { useLive } from '../hooks/useLive'
 import { today, weekStart } from '../logic/dates'
 import { programPosition } from '../logic/program'
+import { SESSION_BY_ID } from '../data/program'
 import { ACTIVE_KEY, type ActiveState } from '../logic/active'
 import { useProfile } from '../profile'
 import { href, useRoute, type Route } from '../router'
 import { pickNudge, PAGE_LABEL, QUICK, type CoachPage, type Nudge } from './nudges'
 import { addLocal, retry, sendMessage, stop, useChat } from './chat'
-import { getPlan, patchPlan, usePlan } from './plan'
+import { getPlan, usePlan } from './plan'
 import { parseReplies } from './suggestions'
-import { saveMood } from '../components/home'
-import { EQUIPMENT_LABEL } from '../data/types'
+import { LOCAL_CHIPS, runChip } from './actions'
+import { FEEL_KEY } from './keys'
 import { aiReady, markSeen, setCoachAi, useCoachPrefs } from './store'
 import { canListen, canSpeak, stopSpeaking, useDictation } from './voice'
 import { V_PATH, V_VIEWBOX } from './vmark'
@@ -24,35 +25,23 @@ import { CoachText } from './suggestions'
  */
 
 const SHOW_AFTER_MS = 1500
-const WORKOUT_QUICK = ['Maskinen är upptagen – vad kan jag köra i stället?', 'Det känns för tungt idag', 'Hur går passet?']
+const WORKOUT_QUICK = ['Upptaget – byt övning', 'Det känns för tungt', 'Hur går passet?']
 const HIDE_AFTER_MS = 12000
 const CHIP_ICONS = [ChatCircleDots, Barbell, TrendUp, Lightning]
 
-/** Knappar som appen sköter själv */
-const CHECKIN: Record<string, 'kort' | 'hemma' | 'gym' | 'trott' | 'ont' | 'del' | 'vanligt' | 'stang'> = {
-  'Ont om tid': 'kort',
-  'Kör hemma': 'hemma',
-  'Kör på gym': 'gym',
-  'Sov dåligt': 'trott',
-  'Ont någonstans': 'ont',
-  Knä: 'del',
-  Axel: 'del',
-  Ländrygg: 'del',
-  Höft: 'del',
-  'Armbåge eller handled': 'del',
-  'Kör som vanligt': 'vanligt',
-  'Till passet': 'stang',
-}
 const CHIP_ICON: Record<string, typeof Barbell> = {
   'Ont om tid': Timer,
   'Kör hemma': House,
   'Kör på gym': Barbell,
   'Sov dåligt': Moon,
+  'Lite trött': Moon,
+  'Ja, lättare': Moon,
   'Ont någonstans': FirstAid,
   'Kör som vanligt': Lightning,
+  'Upptaget – byt övning': ArrowsLeftRight,
+  'Det känns för tungt': Barbell,
   'Till passet': ArrowRight,
 }
-const BODY: Record<string, string> = { Knä: 'knät', Axel: 'axeln', Ländrygg: 'ländryggen', Höft: 'höften', 'Armbåge eller handled': 'armbågen eller handleden' }
 function checkinChips(place: 'gym' | 'hemma') {
   return ['Ont om tid', place === 'gym' ? 'Kör hemma' : 'Kör på gym', 'Sov dåligt', 'Ont någonstans', 'Kör som vanligt']
 }
@@ -85,6 +74,7 @@ function CoachDock() {
   const weighins = useLive(() => db.weighins.toArray(), []) ?? []
   const waist = useLive(() => db.waist.toArray(), []) ?? []
   const daily = useLive(() => db.daily.get(now), [now])
+  const feel = useLive(() => db.kv.get(FEEL_KEY), [])?.value as Record<number, string> | undefined
   const active = useLive(() => db.kv.get(ACTIVE_KEY), [])?.value as ActiveState | undefined
   const activeId = active?.workoutId ?? null
 
@@ -92,25 +82,41 @@ function CoachDock() {
   const [bubble, setBubble] = useState<Nudge | null>(null)
 
   // Vänta tills seten laddats så att bubblan bygger på all data
-  const nudge = sets ? pickNudge(page, { profile, workouts, sets, weighins, waist, daily, activeWorkoutId: activeId }, now) : null
+  const nudge = sets ? pickNudge(page, { profile, workouts, sets, weighins, waist, daily, activeWorkoutId: activeId, feel }, now) : null
   const fresh = nudge && !prefs.seen.includes(nudge.id) ? nudge : null
 
-  // Ny sida = ny chans till en bubbla; aldrig under ett pass eller när chatten är öppen
-  useEffect(() => setBubble(null), [page])
+  // Under passet: en enda fråga, ungefär halvvägs – så du vet att coachen finns
+  const activeW = workouts.find((w) => w.id === activeId && !w.endedAt)
+  const total = activeW ? SESSION_BY_ID[activeW.sessionId].slots.length : 0
+  const resting = !!active?.rest && active.rest.endsAt > Date.now()
+  const passHello: Nudge | null =
+    activeW && active && !active.pausedAt && total > 1 && active.current === Math.floor(total / 2)
+      ? { id: `pass-mitt-${activeW.id}`, text: 'Hur går det? Säg till om något är upptaget eller känns fel.', basis: '', chips: ['Bra', 'Det är tungt', 'Byt övning'], primary: false }
+      : null
+  const freshHello = passHello && !resting && !prefs.seen.includes(passHello.id) ? passHello : null
+
+  // Ny sida = ny chans till en bubbla; aldrig när chatten är öppen
   useEffect(() => {
-    if (!fresh || open || activeId != null || bubble) return
-    const t = window.setTimeout(() => {
-      setBubble(fresh)
-      markSeen(fresh.id)
-    }, SHOW_AFTER_MS)
+    setBubble(null)
+  }, [page])
+  useEffect(() => {
+    const q = activeId != null ? freshHello : fresh
+    if (!q || open || bubble) return
+    const t = window.setTimeout(
+      () => {
+        setBubble(q)
+        markSeen(q.id)
+      },
+      SHOW_AFTER_MS,
+    )
     return () => window.clearTimeout(t)
-  }, [fresh?.id, open, activeId, bubble])
+  }, [fresh?.id, freshHello?.id, open, activeId, bubble])
+  // Bubblan stängs av sig själv
   useEffect(() => {
     if (!bubble) return
-    const t = window.setTimeout(() => setBubble(null), HIDE_AFTER_MS)
+    const t = window.setTimeout(() => setBubble(null), bubble.brief ? 6000 : HIDE_AFTER_MS)
     return () => window.clearTimeout(t)
   }, [bubble])
-
   // Extra luft längst ned på sidorna så avataren aldrig täcker innehåll
   useEffect(() => {
     const root = document.documentElement
@@ -130,18 +136,59 @@ function CoachDock() {
     setOpen(true)
   }
 
+  const onChip = async (label: string) => {
+    const ok = aiReady(prefs) && navigator.onLine
+    const r = await runChip(label, { equipment: profile.equipment, aiOk: ok })
+    if (!r) {
+      openSheet()
+      if (ok) sendMessage(label, page)
+      return
+    }
+    if (r.chat) {
+      openSheet()
+      sendMessage(r.chat, page)
+      return
+    }
+    if (r.chips?.length) {
+      // Flera steg (t.ex. var det gör ont) fortsätter i chatten
+      addLocal(label, r.reply ?? '', r.chips)
+      openSheet()
+      return
+    }
+    if (r.close) return setBubble(null)
+    setBubble({ id: `${bubble?.id ?? 'svar'}-ok`, text: r.reply ?? '', basis: '', brief: true })
+  }
+
   return (
     <>
       {/* Coachen sitter i skärmens kant och pratar ut mot sidan */}
       <div className="coach-dock">
         {tip && (
           <div className="coach-tip" role="status">
-            <button type="button" className="coach-tip-text" onClick={openSheet}>
-              {bubble!.text}
-            </button>
-            <button type="button" className="coach-x" aria-label="Stäng tipset" onClick={() => setBubble(null)}>
-              <X size={16} aria-hidden />
-            </button>
+            <div className="coach-tip-top">
+              <button type="button" className="coach-tip-text" onClick={openSheet}>
+                {bubble!.text}
+              </button>
+              <button
+                type="button"
+                className="coach-x"
+                aria-label="Stäng"
+                onClick={() => {
+                  setBubble(null)
+                }}
+              >
+                <X size={16} aria-hidden />
+              </button>
+            </div>
+            {bubble!.chips && (
+              <div className="coach-tip-chips">
+                {bubble!.chips.map((c, i) => (
+                  <button key={c} type="button" className={i === 0 && bubble!.primary !== false ? 'coach-pill coach-pill--main' : 'coach-pill'} onClick={() => void onChip(c)}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <button type="button" className="coach-tab" aria-label="Öppna coachen" aria-expanded={open} onClick={openSheet}>
@@ -227,40 +274,19 @@ function CoachSheet({ page, nudge, name, stats, doneToday, onClose }: { page: Co
 
   /** Knappar som appen sköter själv – fungerar utan AI och utan nät */
   const tap = async (label: string) => {
-    const a = CHECKIN[label]
-    if (!a) return send(label)
+    if (!LOCAL_CHIPS.has(label)) return send(label)
     const done = new Set([...used, label])
     setUsed(done)
     // Det som redan är valt visas inte igen; "Till passet" först så den alltid syns
     const more = () => ['Till passet', ...checkinChips(getPlan()?.place ?? 'gym').filter((c) => !done.has(c) && c !== 'Kör hemma' && c !== 'Kör på gym' && c !== 'Kör som vanligt'), ...(done.has('Kör hemma') || done.has('Kör på gym') ? [] : [getPlan()?.place === 'hemma' ? 'Kör på gym' : 'Kör hemma'])]
-    switch (a) {
-      case 'kort':
-        patchPlan({ short: true })
-        return addLocal(label, 'Klart – kortpass idag. Högst två set per övning, ungefär 30 minuter. Vikterna är desamma.', more())
-      case 'hemma': {
-        patchPlan({ place: 'hemma', swaps: undefined })
-        const eq = profile.equipment.length ? profile.equipment.map((e) => EQUIPMENT_LABEL[e].toLowerCase()).join(', ') : 'kroppsvikt'
-        return addLocal(label, `Hemmapass idag med ${eq}. Appen väljer hemmavarianterna av övningarna.`, more())
-      }
-      case 'gym':
-        patchPlan({ place: 'gym', swaps: undefined })
-        return addLocal(label, 'Gympass idag. Övningarna är tillbaka till gymvarianterna.', more())
-      case 'trott':
-        await saveMood(today(), 'trott')
-        return addLocal(label, 'Noterat. Appen håller vikterna idag – ingen ökning. Ett lugnt pass räknas lika mycket som ett tungt.', more())
-      case 'ont':
-        return addLocal(label, 'Var gör det ont?', ['Knä', 'Axel', 'Ländrygg', 'Höft', 'Armbåge eller handled'])
-      case 'del': {
-        const part = BODY[label] ?? label.toLowerCase()
-        if (ready && online) return send(`Jag har ont i ${part} idag. Hur ska jag göra med dagens pass?`)
-        return addLocal(label, `Hoppa över övningar som gör ont i ${part} och kör resten lugnt. Gör det fortfarande ont om några dagar, eller är det en skarp smärta – kontakta 1177.`, ['Till passet'])
-      }
-      case 'vanligt':
-        return addLocal(label, 'Kör hårt! Passet ligger klart på startsidan.', ['Till passet'])
-      case 'stang':
-        window.location.hash = href('hem')
-        return onClose()
+    const r = await runChip(label, { equipment: profile.equipment, aiOk: ready && online })
+    if (!r) return send(label)
+    if (r.close) {
+      window.location.hash = href('hem')
+      return onClose()
     }
+    if (r.chat) return send(r.chat)
+    addLocal(label, r.reply ?? '', r.chips ?? (checkin ? more() : ['Till passet']))
   }
   const micOk = ready && online && canListen()
   const status = !ready ? 'LOKALA TIPS' : online ? 'ANSLUTEN' : 'OFFLINE'
@@ -354,10 +380,10 @@ function CoachSheet({ page, nudge, name, stats, doneToday, onClose }: { page: Co
           <div ref={endRef} />
         </div>
 
-        {!busy && !dictation.listening && chips.some((q) => CHECKIN[q] || ready) && (
+        {!busy && !dictation.listening && chips.some((q) => LOCAL_CHIPS.has(q) || ready) && (
           <div className="coach-rows">
             {chips.map((q, i) => {
-              const local = !!CHECKIN[q]
+              const local = LOCAL_CHIPS.has(q)
               if (!local && !ready) return null
               const Icon = CHIP_ICON[q] ?? CHIP_ICONS[i % CHIP_ICONS.length]
               return (

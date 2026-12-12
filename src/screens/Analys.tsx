@@ -11,6 +11,8 @@ import { e1rm } from '../logic/session'
 import { rollingAverage } from '../logic/stats'
 import { useProfile } from '../profile'
 import { href } from '../router'
+import { FEEL_KEY } from '../coach/keys'
+import { SESSION_BY_ID } from '../data/program'
 
 type Period = '4v' | '12v' | 'allt'
 
@@ -32,6 +34,7 @@ export function Analys() {
   const weighins = useLive(() => db.weighins.toArray(), []) ?? []
   const waist = useLive(() => db.waist.toArray(), []) ?? []
   const workouts = useLive(() => db.workouts.toArray(), []) ?? []
+  const feel = (useLive(() => db.kv.get(FEEL_KEY), [])?.value as Record<number, string> | undefined) ?? {}
   const sets = useLive(() => db.sets.toArray(), []) ?? []
   const cardio = useLive(() => db.cardio.toArray(), []) ?? []
   const photos = useLive(() => db.photos.toArray(), []) ?? []
@@ -230,6 +233,29 @@ export function Analys() {
 
       <Section title="Kondition per vecka">
         <BarChart ariaLabel="Konditionsminuter per vecka" bars={cardioBars} unit="min" emptyText="Inget konditionspass loggat än. En rask promenad räknas också." />
+      </Section>
+
+      <Section title="Så kändes passen">
+        {(() => {
+          const rows = workouts
+            .filter((w) => w.endedAt && w.id != null && feel[w.id])
+            .sort((a, b) => b.endedAt! - a.endedAt!)
+            .slice(0, 8)
+          if (!rows.length) return <p className="small muted">Svara på coachens fråga efter passet, så syns det här – och appen tar hänsyn till det nästa pass.</p>
+          const word: Record<string, string> = { lätt: 'Lätt', lagom: 'Lagom', tungt: 'Tungt', ont: 'Något gjorde ont' }
+          return (
+            <div className="rows">
+              {rows.map((w) => (
+                <Row
+                  key={w.id}
+                  title={`Pass ${w.sessionId} – ${SESSION_BY_ID[w.sessionId]?.title ?? ''}`}
+                  sub={new Intl.DateTimeFormat('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' }).format(parseDate(w.date))}
+                  end={<span className={feel[w.id!] === 'tungt' || feel[w.id!] === 'ont' ? 'feel feel--hard' : 'feel'}>{word[feel[w.id!]] ?? feel[w.id!]}</span>}
+                />
+              ))}
+            </div>
+          )
+        })()}
       </Section>
 
       <Section title="Personbästa">

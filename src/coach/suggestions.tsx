@@ -37,7 +37,15 @@ export function parseReplies(text: string): string[] {
 }
 
 export function CoachText({ text, streaming }: { text: string; streaming: boolean }) {
-  const shown = (streaming ? trimPartial(text) : text).replace(REPLIES, '').trimEnd()
+  const raw = (streaming ? trimPartial(text) : text).replace(REPLIES, '').trimEnd()
+  // En rad med bara koder visas som kort, inte som namn i texten
+  const onlyCodes = /^(\s*\[\[[a-z0-9-]+\]\]\s*)+$/
+  const cardOnly = raw.split('\n').filter((l) => onlyCodes.test(l)).join(' ')
+  const shown = raw
+    .split('\n')
+    .filter((l) => !onlyCodes.test(l))
+    .join('\n')
+    .trimEnd()
   const parts: (string | { id: string })[] = []
   const ids: string[] = []
   let last = 0
@@ -49,6 +57,7 @@ export function CoachText({ text, streaming }: { text: string; streaming: boolea
     last = m.index! + m[0].length
   }
   parts.push(shown.slice(last))
+  for (const m of cardOnly.matchAll(TOKEN)) if (EXERCISES[m[1]] && !ids.includes(m[1])) ids.push(m[1])
 
   return (
     <>
@@ -67,7 +76,7 @@ export function CoachText({ text, streaming }: { text: string; streaming: boolea
   )
 }
 
-function Suggestion({ id }: { id: string }) {
+export function Suggestion({ id }: { id: string }) {
   const profile = useProfile()
   const ex = EXERCISES[id]
   const media = exerciseMedia(id, profile.sex)

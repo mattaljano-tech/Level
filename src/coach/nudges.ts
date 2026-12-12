@@ -20,6 +20,12 @@ export interface Nudge {
   text: string
   /** Kort rad om vad bubblan bygger på, visas i chatten */
   basis: string
+  /** Svarsknappar direkt i bubblan */
+  chips?: string[]
+  /** Bubblan stängs fort (bekräftelser) */
+  brief?: boolean
+  /** Första knappen är huvudvalet (orange). Av för frågor utan rätt svar. */
+  primary?: boolean
 }
 
 export interface CoachData {
@@ -30,6 +36,8 @@ export interface CoachData {
   waist: Waist[]
   daily: Daily | undefined
   activeWorkoutId: number | null
+  /** Hur passen kändes, per pass-id */
+  feel?: Record<number, string>
 }
 
 const kg = (n: number) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n))
@@ -46,19 +54,46 @@ function hem(d: CoachData, now: string): Nudge | null {
   const endedToday = done.filter((w) => w.date === now).sort((a, b) => b.endedAt! - a.endedAt!)[0]
   if (endedToday) {
     const hl = doneHighlights(endedToday, d.sets)[0]
+    const asked = endedToday.id != null && d.feel?.[endedToday.id]
     return {
       id: `hem-klart-${now}`,
-      text: hl ? `Snyggt pass. ${hl}.` : 'Snyggt pass idag. Varje genomfört pass bygger rutinen.',
+      text: `Snyggt jobbat!${hl ? ` ${hl}.` : ''}${asked ? '' : ' Hur gick det?'}`,
       basis: 'Dagens pass jämfört med förra gången',
+      chips: asked ? undefined : ['Lätt', 'Lagom', 'Tungt', 'Något gjorde ont'],
+      primary: false,
     }
   }
 
+  // Efter ett uppehåll: erbjud ett lättare pass
   const last = lastWorkoutDate(d.workouts)
-  if (last && daysBetween(last, now) >= 10) {
+  if (last && daysBetween(last, now) >= 10 && d.daily?.sleep == null) {
     return {
       id: `hem-comeback-${now}`,
-      text: 'Det var ett tag sedan. Ingen fara – vi börjar lugnt. Ett kortpass räcker idag.',
+      text: 'Kul att se dig igen! Ska vi köra lite lättare idag och komma in i det?',
       basis: `Senaste passet ${last}`,
+      chips: ['Ja, lättare', 'Kör som vanligt'],
+    }
+  }
+
+  // Gjorde något ont förra passet: fråga hur det känns innan nästa
+  const lastDone = [...done].sort((a, b) => b.endedAt! - a.endedAt!)[0]
+  if (lastDone?.id != null && d.feel?.[lastDone.id] === 'ont' && d.daily?.sleep == null) {
+    return {
+      id: `hem-ont-${now}`,
+      text: 'Förra passet gjorde något ont. Hur känns det idag?',
+      basis: 'Ditt svar efter förra passet',
+      chips: ['Bra nu', 'Fortfarande ont'],
+    }
+  }
+
+  // Före dagens pass: fråga hur läget är, om dagsformen inte redan är satt
+  if (d.daily?.sleep == null && d.activeWorkoutId == null) {
+    const first = d.profile.name.trim().split(/\s+/)[0]
+    return {
+      id: `hem-laget-${now}`,
+      text: `Läget idag${first ? `, ${first}` : ''}?`,
+      basis: 'Dagsform före passet',
+      chips: ['Pigg', 'Lite trött', 'Ont om tid', 'Ont någonstans'],
     }
   }
 
@@ -97,7 +132,7 @@ function hem(d: CoachData, now: string): Nudge | null {
   if (thisWeek === 0 && dow >= 2 && done.length > 0) {
     return { id: `hem-igang-${now}`, text: 'Ett kort pass räcker för att hålla igång veckan.', basis: 'Inga pass ännu den här veckan' }
   }
-  return { id: `hem-idag-${now}`, text: 'Något speciellt idag? Tryck så anpassar jag passet.', basis: 'Dagens pass' }
+  return null
 }
 
 function pass(d: CoachData, now: string): Nudge | null {
@@ -162,7 +197,15 @@ function analys(d: CoachData, now: string): Nudge | null {
   return null
 }
 
+/** En gång om dagen, när coachen inte har något annat att säga */
+const HELP = (now: string): Nudge => ({ id: `hjalp-${now}`, text: 'Coachen finns här om du behöver hjälp.', basis: '', brief: true })
+
 export function pickNudge(page: CoachPage, d: CoachData, now = today()): Nudge | null {
+  if (d.activeWorkoutId != null) return null
+  return pickFor(page, d, now) ?? HELP(now)
+}
+
+function pickFor(page: CoachPage, d: CoachData, now: string): Nudge | null {
   switch (page) {
     case 'hem':
       return hem(d, now)
