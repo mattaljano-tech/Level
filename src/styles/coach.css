@@ -1,10 +1,10 @@
 /*
- * Coachen – glödande klot, pratbubbla och chattark.
- * Arket är alltid mörkt med varm orange glöd, även i ljust tema:
- * det är coachens eget rum. Färgerna sätts som lokala variabler.
+ * Coachen – en lugn pratbubbla nere till höger och ett chattark i appens egen stil.
+ * Samma färger, linjer och typsnitt som resten av LEVEL, ljust och mörkt tema.
+ * Orange används bara för det man ska trycka på och när coachen lyssnar.
  */
 
-/* Luft längst ned så avataren aldrig ligger över sidans sista innehåll */
+/* Luft längst ned så bubblan aldrig ligger över sidans sista innehåll */
 [data-coach='1'] .screen {
   padding-bottom: calc(var(--nav-h) + var(--sab) + 96px);
 }
@@ -15,209 +15,130 @@
 .coach-dock {
   position: fixed;
   z-index: 50;
-  right: calc(var(--sar) + 14px);
-  bottom: calc(var(--nav-h) + var(--sab) + 14px);
-  display: flex;
-  align-items: center;
+  right: calc(var(--sar) + 16px);
+  bottom: calc(var(--nav-h) + var(--sab) + 18px);
   pointer-events: none;
 }
 [data-nav='side'] .coach-dock {
-  bottom: calc(var(--sab) + 20px);
-  right: calc(var(--sar) + 20px);
+  bottom: calc(var(--sab) + 24px);
+  right: calc(var(--sar) + 24px);
 }
-.coach-dock > * {
-  pointer-events: auto;
-}
-
-/* Fokusläget under ett pass: mindre klot uppe till höger, inga bubblor */
+/* Under ett pass: liten bubbla uppe till höger */
 [data-focus='1'] .coach-dock {
-  top: calc(var(--sat) + 10px);
+  top: calc(var(--sat) + 12px);
   bottom: auto;
-  right: calc(var(--sar) + 14px);
 }
-[data-focus='1'] .coach-avatar .coach-orb {
-  width: 42px !important;
-  height: 42px !important;
-}
-
-/* ---------- Klotet ---------- */
-
-.coach-avatar {
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.coach-avatar:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.coach-orb {
-  position: relative;
-  display: block;
-  flex: none;
-  animation: coach-breathe 4.5s ease-in-out infinite;
-}
-.coach-orb-glow {
-  position: absolute;
-  inset: -12%;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, #ff5b1f, #ffb36b, #ff3d00, #ff8a3c, #ff5b1f);
-  filter: blur(10px);
-  opacity: 0.55;
-  animation: coach-spin 9s linear infinite;
-}
-.coach-orb--big .coach-orb-glow {
-  inset: -14%;
-  filter: blur(28px);
-  opacity: 0.7;
-}
-.coach-orb-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 90deg, #ffd0a0, #ff7a2e 22%, #c2330a 48%, #ff5b1f 70%, #ffb36b 88%, #ffd0a0);
-  -webkit-mask: radial-gradient(farthest-side, transparent 80%, #000 83%);
-  mask: radial-gradient(farthest-side, transparent 80%, #000 83%);
-  animation: coach-spin 6s linear infinite;
-}
-.coach-orb--big .coach-orb-ring {
-  -webkit-mask: radial-gradient(farthest-side, transparent 86%, #000 89%);
-  mask: radial-gradient(farthest-side, transparent 86%, #000 89%);
-}
-.coach-orb-core {
-  position: absolute;
-  inset: 14%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #f6e9dd;
-  background: radial-gradient(circle at 50% 30%, #3b1a0b, #120806 68%, #0a0504);
-  box-shadow:
-    inset 0 0 14px rgba(255, 91, 31, 0.55),
-    inset 0 0 3px rgba(255, 170, 110, 0.7);
-}
-.coach-orb--big .coach-orb-core {
-  inset: 9%;
-  box-shadow:
-    inset 0 0 40px rgba(255, 91, 31, 0.6),
-    inset 0 0 8px rgba(255, 170, 110, 0.7);
-}
-.coach-orb-core svg {
-  width: 58%;
-  height: 58%;
-  filter: drop-shadow(0 0 6px rgba(255, 120, 60, 0.45));
-}
-.coach-orb--big .coach-orb-core svg {
-  width: 46%;
-  height: 46%;
-  opacity: 0.9;
-}
-.coach-orb-dot {
-  position: absolute;
-  top: 4%;
-  right: 4%;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #ffb36b;
-  border: 2px solid var(--bg);
-  box-shadow: 0 0 10px #ff7a2e;
+[data-focus='1'] .coach-say::after {
+  display: none;
 }
 
 /* ---------- Pratbubblan ---------- */
 
-.coach-bubble {
+.coach-say {
   position: relative;
-  width: min(240px, calc(100vw - 112px));
-  margin-right: 14px;
-  padding: 10px 10px 13px 16px;
-  color: #f3ede7;
-  background:
-    radial-gradient(120% 140% at 100% 50%, rgba(255, 91, 31, 0.28), transparent 60%),
-    rgba(22, 14, 10, 0.9);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 150, 90, 0.35);
-  border-radius: 20px;
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.45),
-    0 0 26px rgba(255, 91, 31, 0.18);
-  transform-origin: 100% 50%;
-  animation: coach-pop 340ms cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-.coach-bubble::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -7px;
-  width: 12px;
-  height: 12px;
-  background: rgb(84, 34, 16);
-  border: solid rgba(255, 150, 90, 0.35);
-  border-width: 1px 1px 0 0;
-  border-radius: 0 3px 0 0;
-  transform: translateY(-50%) rotate(45deg);
-}
-.coach-bubble-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  pointer-events: auto;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-.coach-kicker {
+/* Spetsen nere till höger, som en pratbubbla */
+.coach-say::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: -7px;
+  width: 13px;
+  height: 13px;
+  background: var(--bg-raised);
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+  border-bottom-right-radius: 3px;
+  transform: rotate(45deg);
+}
+.coach-say--tip {
+  width: min(270px, calc(100vw - 40px));
+  animation: coach-pop 280ms var(--ease-out);
+}
+.coach-say--tip::after {
+  right: 22px;
+}
+.coach-say-main {
   flex: 1;
-  font-family: var(--font-num);
-  font-weight: 600;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.14em;
-  color: #ff9a5c;
-}
-.coach-bubble-text {
-  display: block;
-  width: 100%;
-  margin-top: 2px;
-  padding: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
   border: 0;
   background: none;
-  text-align: left;
+  color: var(--text);
   font: inherit;
-  font-size: 0.9375rem;
-  line-height: 1.35;
-  color: inherit;
+  text-align: left;
   cursor: pointer;
+  border-radius: 20px;
+}
+.coach-say--tip .coach-say-main {
+  padding: 8px 4px 8px 8px;
+}
+.coach-say-main:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.coach-say-text {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.coach-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
 }
 .coach-x {
   flex: none;
-  width: 32px;
-  height: 32px;
-  margin: -4px -2px -4px 0;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
-  color: rgba(243, 237, 231, 0.55);
+  color: var(--text-3);
   cursor: pointer;
 }
 
-.coach-pulse {
+/* V:et ur loggan */
+.coach-mono {
   flex: none;
-  width: 6px;
-  height: 6px;
+  position: relative;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: #ff7a2e;
-  box-shadow: 0 0 6px #ff7a2e;
-  animation: coach-pulse 2.2s ease-in-out infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text);
 }
-.coach-pulse--off {
-  background: rgba(243, 237, 231, 0.4);
-  box-shadow: none;
-  animation: none;
+.coach-mono svg {
+  width: 62%;
+  height: 62%;
+}
+/* När coachen lyssnar eller svarar: en tunn orange ring som pulserar */
+.coach-mono--live {
+  border-color: var(--accent);
+  animation: coach-ring 1.4s ease-out infinite;
 }
 
 /* ---------- Chattarket ---------- */
@@ -229,58 +150,37 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(6, 6, 8, 0.6);
+  background: rgba(10, 10, 12, 0.55);
   animation: sheet-fade 180ms var(--ease-out);
 }
 
 .coach-sheet {
-  --text: #f3ede7;
-  --text-2: rgba(243, 237, 231, 0.7);
-  --text-3: rgba(243, 237, 231, 0.5);
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.22);
-  --bg: #0c0b0b;
-  --bg-raised: rgba(255, 255, 255, 0.06);
-  --bg-press: rgba(255, 255, 255, 0.1);
-  --accent-text: #ff9a5c;
-  --accent-soft: rgba(255, 91, 31, 0.16);
-  --glass: rgba(255, 255, 255, 0.06);
-  --glass-line: rgba(255, 200, 160, 0.16);
-
-  position: relative;
   width: 100%;
   max-width: 560px;
-  height: min(88dvh, 780px);
+  height: min(86dvh, 760px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   color: var(--text);
-  background:
-    radial-gradient(110% 55% at 50% -5%, rgba(255, 106, 40, 0.55), rgba(255, 91, 31, 0.12) 45%, transparent 70%),
-    radial-gradient(70% 45% at 100% 105%, rgba(255, 91, 31, 0.22), transparent 70%),
-    radial-gradient(60% 40% at 0% 70%, rgba(194, 51, 10, 0.18), transparent 70%),
-    #0c0b0b;
-  border: 1px solid rgba(255, 170, 120, 0.22);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
-  box-shadow: 0 -16px 60px rgba(255, 91, 31, 0.18);
-  animation: sheet-up 260ms var(--ease-out);
+  background: var(--bg);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  animation: sheet-up 240ms var(--ease-out);
 }
 
 @media (min-width: 900px) {
   .coach-wrap {
     justify-content: flex-end;
     align-items: stretch;
-    background: rgba(6, 6, 8, 0.3);
   }
   .coach-sheet {
     max-width: 420px;
     height: 100%;
-    border-radius: 28px 0 0 28px;
-    border-bottom: 1px solid rgba(255, 170, 120, 0.22);
-    border-right: 0;
-    box-shadow: -16px 0 60px rgba(255, 91, 31, 0.15);
-    animation: coach-slide 260ms var(--ease-out);
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
+    border-radius: 0;
+    animation: coach-slide 240ms var(--ease-out);
   }
   .coach-grab {
     display: none;
@@ -292,18 +192,19 @@
   height: 4px;
   margin: 10px auto 0;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--line-strong);
 }
 
 .coach-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px calc(var(--sar) + 14px) 6px calc(var(--sal) + var(--gutter));
+  padding: 8px calc(var(--sar) + 12px) 12px calc(var(--sal) + var(--gutter));
+  border-bottom: 1px solid var(--line);
 }
 @media (min-width: 900px) {
   .coach-head {
-    padding-top: calc(var(--sat) + 18px);
+    padding-top: calc(var(--sat) + 16px);
   }
 }
 .coach-head-text {
@@ -313,32 +214,42 @@
 .coach-title {
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   letter-spacing: 0.04em;
   line-height: 1.1;
 }
 .coach-status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 3px;
+  gap: 6px;
+  margin-top: 2px;
   font-family: var(--font-num);
   font-size: var(--fs-xs);
-  letter-spacing: 0.14em;
-  color: var(--text-2);
+  letter-spacing: 0.12em;
+  color: var(--text-3);
+}
+.coach-pulse {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.coach-pulse--off {
+  background: var(--text-3);
 }
 .coach-eq {
   display: inline-flex;
   align-items: flex-end;
   gap: 2px;
-  height: 11px;
+  height: 10px;
   margin-left: 2px;
 }
 .coach-eq span {
   display: block;
   width: 2px;
-  height: 11px;
-  background: #ff7a2e;
+  height: 10px;
+  background: var(--text-3);
   transform-origin: bottom;
   transform: scaleY(0.3);
 }
@@ -350,6 +261,7 @@
   transform: scaleY(0.8);
 }
 .coach-eq--live span {
+  background: var(--accent);
   animation: coach-eq 1.1s ease-in-out infinite;
 }
 .coach-eq--live span:nth-child(2) {
@@ -373,60 +285,41 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--glass-line);
-  background: var(--glass);
-  color: var(--text);
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text-2);
   cursor: pointer;
+}
+.coach-round--on {
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .coach-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px calc(var(--sar) + var(--gutter)) 18px calc(var(--sal) + var(--gutter));
+  padding: 18px calc(var(--sar) + var(--gutter)) 16px calc(var(--sal) + var(--gutter));
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/* Tom chatt: en rak fråga, som resten av appens rubriker */
 .coach-hero {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 8px 0 4px;
-  text-align: center;
-}
-.coach-hello {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 17px;
-  border: 1px solid var(--glass-line);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-.coach-hero .coach-orb {
-  margin: 10px 0 6px;
+  margin-top: auto;
 }
 .coach-hero-title {
   margin: 0;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 1.375rem;
-  line-height: 1.25;
-  max-width: 18ch;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 .coach-hero-sub {
-  margin: -6px 0 0;
-  max-width: 32ch;
+  margin: 8px 0 0;
   font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--text-2);
@@ -439,41 +332,26 @@
   line-height: 1.5;
   white-space: pre-wrap;
 }
+/* Dina meddelanden som små pratbubblor */
 .coach-me {
   align-self: flex-end;
   max-width: 80%;
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 18px 18px 6px 18px;
-  border: 1px solid var(--glass-line);
-  background: rgba(255, 255, 255, 0.08);
+  padding: 9px 14px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
   font-size: var(--fs-md);
   line-height: 1.4;
   white-space: pre-wrap;
 }
 
-.coach-glass {
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--glass-line);
-  background: var(--glass);
-}
-.coach-glass p {
+.coach-off {
   margin: 0;
   font-size: var(--fs-sm);
-  line-height: 1.45;
   color: var(--text-2);
 }
-.coach-glass .coach-glass-title {
-  margin-bottom: 4px;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text);
-}
 .coach-link {
-  display: inline-block;
-  margin-top: 10px;
-  font-size: var(--fs-sm);
   color: var(--accent-text);
 }
 
@@ -486,21 +364,18 @@
 }
 .coach-err .link-btn {
   margin-top: 4px;
-  color: var(--accent-text);
 }
 
 .coach-caret {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   margin-left: 4px;
   border-radius: 50%;
-  vertical-align: 0.1em;
-  background: #ff7a2e;
-  box-shadow: 0 0 8px #ff7a2e;
+  vertical-align: 0.15em;
+  background: var(--accent);
   animation: coach-pulse 0.9s ease-in-out infinite;
 }
-
 .coach-thinking {
   display: flex;
   gap: 6px;
@@ -509,11 +384,10 @@
   align-items: center;
 }
 .coach-thinking span {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #ff7a2e;
-  box-shadow: 0 0 8px rgba(255, 122, 46, 0.8);
+  background: var(--text-3);
   animation: coach-pulse 1s ease-in-out infinite;
 }
 .coach-thinking span:nth-child(2) {
@@ -523,73 +397,73 @@
   animation-delay: 0.3s;
 }
 
-.coach-chips {
+/* Knappar som rader med tunna linjer */
+.coach-rows {
   display: flex;
-  gap: 8px;
-  padding: 0 calc(var(--sar) + var(--gutter)) 12px calc(var(--sal) + var(--gutter));
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  max-height: 40%;
+  overflow-y: auto;
+  margin: 0 calc(var(--sar) + var(--gutter)) 8px calc(var(--sal) + var(--gutter));
+  border-top: 1px solid var(--line);
 }
-.coach-chips::-webkit-scrollbar {
-  display: none;
-}
-.coach-chips--center {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.coach-chip {
+.coach-row {
   flex: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 16px 0 5px;
-  border-radius: 21px;
-  border: 1px solid var(--glass-line);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-sm);
-  white-space: nowrap;
+  font-size: var(--fs-md);
+  text-align: left;
   cursor: pointer;
 }
-.coach-chip:active {
+.coach-row:active {
   background: var(--bg-press);
 }
-.coach-chip:disabled {
+.coach-row:disabled {
   opacity: 0.45;
 }
-.coach-chip-icon {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--glass-line);
-  background: rgba(255, 91, 31, 0.14);
-  color: #ffb07a;
+.coach-row-icon {
+  flex: none;
+  color: var(--text-2);
+}
+.coach-row-label {
+  flex: 1;
+  min-width: 0;
+}
+.coach-row-caret {
+  flex: none;
+  color: var(--text-3);
 }
 
+/* Inmatning */
 .coach-form {
-  padding: 4px calc(var(--sar) + 14px) calc(var(--sab) + 16px) calc(var(--sal) + 14px);
+  padding: 6px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);
+}
+.coach-voice-err {
+  margin: 0 6px 8px;
+  font-size: var(--fs-sm);
+  color: var(--accent-text);
 }
 .coach-field {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 6px 6px 18px;
-  border-radius: 28px;
-  border: 1px solid var(--glass-line);
-  background: rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  padding: 5px 5px 5px 18px;
+  border-radius: 26px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
 }
 .coach-field:focus-within {
-  border-color: rgba(255, 150, 90, 0.55);
-  box-shadow: 0 0 0 3px rgba(255, 91, 31, 0.15);
+  border-color: var(--text-3);
+}
+.coach-field--live {
+  border-color: var(--accent);
 }
 .coach-input {
   flex: 1;
@@ -615,16 +489,19 @@
   justify-content: center;
   border-radius: 50%;
   border: 0;
-  background: linear-gradient(160deg, #ff8a4c, #ff5b1f 60%, #e2440f);
-  color: #1a0904;
-  box-shadow: 0 4px 18px rgba(255, 91, 31, 0.45);
+  background: var(--text);
+  color: var(--bg);
   cursor: pointer;
 }
 .coach-send:disabled {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--line);
   color: var(--text-3);
-  box-shadow: none;
   cursor: default;
+}
+.coach-send--live {
+  background: var(--accent);
+  color: #140a05;
+  animation: coach-ring 1.4s ease-out infinite;
 }
 
 /* ---------- Övningsförslag i svaren ---------- */
@@ -636,17 +513,15 @@
 .coach-exs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid var(--line);
 }
 .coach-ex {
-  padding: 8px;
-  border-radius: 18px;
-  border: 1px solid var(--glass-line);
-  background: var(--glass);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 .coach-ex .ex-video {
-  margin-top: 8px;
-  border-radius: 12px;
+  margin-top: 10px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 .coach-ex-row {
@@ -661,8 +536,8 @@
   height: 52px;
   padding: 0;
   overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
   background: #000;
   color: var(--text-2);
   font-family: var(--font-num);
@@ -710,12 +585,11 @@
   padding: 0 16px;
   border-radius: 20px;
   border: 0;
-  background: linear-gradient(160deg, #ff8a4c, #ff5b1f 60%, #e2440f);
-  color: #1a0904;
+  background: var(--accent);
+  color: #140a05;
   font: inherit;
   font-weight: 600;
   font-size: var(--fs-sm);
-  box-shadow: 0 4px 14px rgba(255, 91, 31, 0.35);
   cursor: pointer;
 }
 .coach-ex-done {
@@ -723,71 +597,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding-right: 8px;
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
 
-/* ---------- Röst ---------- */
-
-.coach-round--on {
-  border-color: rgba(255, 150, 90, 0.55);
-  background: rgba(255, 91, 31, 0.2);
-  color: #ffb07a;
-}
-.coach-field--live {
-  border-color: rgba(255, 150, 90, 0.7);
-  box-shadow:
-    0 0 0 3px rgba(255, 91, 31, 0.2),
-    0 0 28px rgba(255, 91, 31, 0.3);
-}
-.coach-send--live {
-  animation: coach-ping 1.3s ease-out infinite;
-}
-.coach-voice-err {
-  margin: 0 6px 8px;
-  font-size: var(--fs-sm);
-  color: #ffb07a;
-}
-/* Klotet lever upp när coachen lyssnar eller svarar */
-.coach-orb--live .coach-orb-ring {
-  animation-duration: 1.6s;
-}
-.coach-orb--live .coach-orb-glow {
-  animation-duration: 2.4s;
-  opacity: 0.9;
-}
-.coach-orb--live {
-  animation: coach-breathe 1.2s ease-in-out infinite;
-}
-
 /* ---------- Rörelser ---------- */
 
-@keyframes coach-ping {
-  0% {
-    box-shadow:
-      0 4px 18px rgba(255, 91, 31, 0.45),
-      0 0 0 0 rgba(255, 122, 46, 0.6);
-  }
-  100% {
-    box-shadow:
-      0 4px 18px rgba(255, 91, 31, 0.45),
-      0 0 0 16px rgba(255, 122, 46, 0);
+@keyframes coach-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
   }
 }
-
-@keyframes coach-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes coach-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.035);
+@keyframes coach-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
   }
 }
 @keyframes coach-pulse {
@@ -808,29 +633,22 @@
     transform: scaleY(1);
   }
 }
-@keyframes coach-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.85) translateX(8px);
+@keyframes coach-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
   }
-}
-@keyframes coach-slide {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coach-orb,
-  .coach-orb-glow,
-  .coach-orb-ring,
-  .coach-pulse,
+  .coach-say--tip,
+  .coach-mono--live,
+  .coach-send--live,
   .coach-eq--live span,
   .coach-caret,
   .coach-thinking span,
-  .coach-bubble,
-  .coach-send--live,
   .coach-sheet {
     animation: none;
   }

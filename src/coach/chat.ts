@@ -18,6 +18,8 @@ export interface ChatMsg {
   error?: string
   /** Frågan ställdes med rösten – svaret läses upp */
   voice?: boolean
+  /** Färdiga svar som visas som knappar under meddelandet */
+  replies?: string[]
 }
 
 interface ChatState {
@@ -143,6 +145,14 @@ export function retry(replyId: number, page: CoachPage) {
 export function stop() {
   stopSpeaking()
   controller?.abort('user')
+}
+
+/** Ett utbyte som appen sköter själv (knappar), utan AI */
+export function addLocal(userText: string, reply: string, replies: string[] = []) {
+  if (state.busy) return
+  const user: ChatMsg = { id: nextId++, role: 'user', text: userText }
+  const bot: ChatMsg = { id: nextId++, role: 'assistant', text: reply, replies }
+  set({ messages: [...state.messages, user, bot] })
 }
 
 export function clearChat() {

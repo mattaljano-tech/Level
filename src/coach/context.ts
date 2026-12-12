@@ -10,6 +10,7 @@ import { isLowForm, proteinRange, type Overrides } from '../logic/progression'
 import { rollingAverage, weeklyRate } from '../logic/stats'
 import { buildItems } from '../logic/training'
 import type { CoachPage } from './nudges'
+import { getPlan } from './plan'
 
 /*
  * Underlaget till coachen. Allt räknas här med appens egen logik och skickas
@@ -84,6 +85,16 @@ export async function buildContext(page: CoachPage): Promise<string> {
     last ? `Senaste passet för ${daysBetween(last, now)} dagar sedan.` : 'Inga pass loggade ännu.',
     `Nästa pass i tur: ${next.id} – ${next.title} (${next.focus}): ${next.slots.map((s) => `${EXERCISES[s.exercise]?.name} ${repLabel(s)}`).join('; ')}.`,
   )
+  const plan = getPlan()
+  if (plan && !active) {
+    const bits = [plan.short ? 'kortpass (högst två set per övning)' : '', plan.place ? (plan.place === 'hemma' ? 'tränar hemma' : 'tränar på gym') : '']
+    for (const [i, id] of Object.entries(plan.swaps ?? {})) {
+      const slot = next.slots[Number(i)]
+      if (slot) bits.push(`${EXERCISES[id]?.name} i stället för ${EXERCISES[slot.exercise]?.name}`)
+    }
+    const txt = bits.filter(Boolean).join(', ')
+    if (txt) out.push(`Valt för dagens pass: ${txt}.`)
+  }
   if (daily?.sleep != null && daily?.energy != null) {
     out.push(`Dagsform idag: sömn ${daily.sleep}/5, energi ${daily.energy}/5${isLowForm(daily) ? ' – låg, appen håller vikterna idag' : ''}.`)
   }
@@ -156,6 +167,8 @@ export async function buildContext(page: CoachPage): Promise<string> {
     '',
     'SÅ VISAR DU ÖVNINGAR',
     'När du föreslår en övning som finns i listorna ovan: skriv dess kod exakt, t.ex. [[benpress]]. Appen visar då namn, video och en knapp så användaren kan byta direkt under passet. Använd bara koder som står ovan. Skriv inte övningens namn bredvid koden – appen sätter dit det. Föreslå högst tre. Finns inget som passar kan du nämna en annan övning med vanligt namn och säga att den inte finns i appen.',
+    'Före passet fungerar Byt-knappen också: bytet gäller dagens pass.',
+    'SVARSKNAPPAR: Avsluta varje svar med 2–3 korta svar som användaren kan trycka på, på en egen sista rad, så här: [[svar: Ja, gör så | Visa fler alternativ | Nej tack]]. Skriv dem som användaren själv skulle säga dem, högst fem ord var.',
     `Användaren är på sidan: ${page}.`,
   )
   /* Övningsbiblioteket – så att coachen kan peka på appens egna övningar */
