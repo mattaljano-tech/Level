@@ -18,7 +18,7 @@
   right: 0;
   bottom: calc(var(--nav-h) + var(--sab) + 20px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   pointer-events: none;
 }
 [data-nav='side'] .coach-dock {
@@ -28,6 +28,7 @@
 [data-focus='1'] .coach-dock {
   top: calc(var(--sat) + 12px);
   bottom: auto;
+  align-items: flex-start;
 }
 
 /* ---------- Fliken i kanten ---------- */
@@ -67,21 +68,25 @@
 .coach-tip {
   position: relative;
   display: flex;
-  align-items: center;
-  width: min(250px, calc(100vw - 96px));
+  flex-direction: column;
+  width: min(268px, calc(100vw - 96px));
   margin-right: 12px;
   pointer-events: auto;
   background: var(--bg-raised);
   border: 1px solid var(--line-strong);
   border-radius: 18px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
   transform-origin: 100% 50%;
   animation: coach-pop 280ms var(--ease-out);
 }
+.coach-tip--wide {
+  width: min(330px, calc(100vw - 84px));
+}
+/* Spetsen pekar mot fliken i kanten */
 .coach-tip::after {
   content: '';
   position: absolute;
-  top: 50%;
+  bottom: 20px;
   right: -7px;
   width: 12px;
   height: 12px;
@@ -89,21 +94,69 @@
   border-top: 1px solid var(--line-strong);
   border-right: 1px solid var(--line-strong);
   border-top-right-radius: 3px;
-  transform: translateY(-50%) rotate(45deg);
+  transform: rotate(45deg);
+}
+[data-focus='1'] .coach-tip::after {
+  top: 20px;
+  bottom: auto;
+}
+.coach-tip-top {
+  display: flex;
+  align-items: flex-start;
 }
 .coach-tip-text {
   flex: 1;
   min-width: 0;
-  padding: 11px 4px 11px 14px;
+  padding: 12px 4px 10px 14px;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
   font-size: 0.9375rem;
-  line-height: 1.3;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
 }
+.coach-tip-top .coach-x {
+  margin-top: 4px;
+}
+.coach-tip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px 14px;
+}
+.coach-pill {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.coach-pill--main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #140a05;
+  font-weight: 600;
+}
+.coach-tip-alts {
+  padding: 0 12px 10px 14px;
+  border-top: 1px solid var(--line);
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+.coach-tip-alts .coach-ex:last-of-type {
+  border-bottom: 0;
+}
+.coach-tip-more {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+}
+
 .coach-x {
   flex: none;
   width: 36px;

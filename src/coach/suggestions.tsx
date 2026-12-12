@@ -67,7 +67,7 @@ export function CoachText({ text, streaming }: { text: string; streaming: boolea
   )
 }
 
-function Suggestion({ id }: { id: string }) {
+export function Suggestion({ id }: { id: string }) {
   const profile = useProfile()
   const ex = EXERCISES[id]
   const media = exerciseMedia(id, profile.sex)

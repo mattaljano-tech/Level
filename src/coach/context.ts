@@ -11,6 +11,7 @@ import { rollingAverage, weeklyRate } from '../logic/stats'
 import { buildItems } from '../logic/training'
 import type { CoachPage } from './nudges'
 import { getPlan } from './plan'
+import { FEEL_KEY } from './actions'
 
 /*
  * Underlaget till coachen. Allt räknas här med appens egen logik och skickas
@@ -58,6 +59,7 @@ export async function buildContext(page: CoachPage): Promise<string> {
     db.kv.get('weightOverrides'),
     db.cardio.toArray(),
   ])
+  const feel = ((await db.kv.get(FEEL_KEY))?.value as Record<number, string> | undefined) ?? {}
   if (!profile) return ''
   const active = activeRow?.value as ActiveState | undefined
   const overrides = (overridesRow?.value as Overrides | undefined) ?? {}
@@ -83,6 +85,14 @@ export async function buildContext(page: CoachPage): Promise<string> {
     'PROGRAM',
     `Dag ${day}, vecka ${week}${isDeloadWeek(week) ? ' (återhämtningsvecka: samma vikter, halva seten)' : ''}. ${done.length} pass totalt, ${thisWeek} av ${profile.sessionsPerWeek} den här veckan.`,
     last ? `Senaste passet för ${daysBetween(last, now)} dagar sedan.` : 'Inga pass loggade ännu.',
+    ...(() => {
+      const recent = done
+        .filter((w) => w.id != null && feel[w.id])
+        .sort((a, b) => b.endedAt! - a.endedAt!)
+        .slice(0, 3)
+        .map((w) => `${w.date} pass ${w.sessionId}: ${feel[w.id!]}`)
+      return recent.length ? [`Så kändes de senaste passen (användarens svar): ${recent.join('; ')}.`] : []
+    })(),
     `Nästa pass i tur: ${next.id} – ${next.title} (${next.focus}): ${next.slots.map((s) => `${EXERCISES[s.exercise]?.name} ${repLabel(s)}`).join('; ')}.`,
   )
   const plan = getPlan()

@@ -20,6 +20,12 @@ export interface Nudge {
   text: string
   /** Kort rad om vad bubblan bygger på, visas i chatten */
   basis: string
+  /** Svarsknappar direkt i bubblan */
+  chips?: string[]
+  /** Bubblan stängs fort (bekräftelser) */
+  brief?: boolean
+  /** Första knappen är huvudvalet (orange). Av för frågor utan rätt svar. */
+  primary?: boolean
 }
 
 export interface CoachData {
@@ -30,6 +36,8 @@ export interface CoachData {
   waist: Waist[]
   daily: Daily | undefined
   activeWorkoutId: number | null
+  /** Hur passen kändes, per pass-id */
+  feel?: Record<number, string>
 }
 
 const kg = (n: number) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n))
@@ -46,19 +54,35 @@ function hem(d: CoachData, now: string): Nudge | null {
   const endedToday = done.filter((w) => w.date === now).sort((a, b) => b.endedAt! - a.endedAt!)[0]
   if (endedToday) {
     const hl = doneHighlights(endedToday, d.sets)[0]
+    const asked = endedToday.id != null && d.feel?.[endedToday.id]
     return {
       id: `hem-klart-${now}`,
-      text: hl ? `Snyggt pass. ${hl}.` : 'Snyggt pass idag. Varje genomfört pass bygger rutinen.',
+      text: `Snyggt jobbat!${hl ? ` ${hl}.` : ''}${asked ? '' : ' Hur kändes passet?'}`,
       basis: 'Dagens pass jämfört med förra gången',
+      chips: asked ? undefined : ['Lätt', 'Lagom', 'Tungt', 'Något gjorde ont'],
+      primary: false,
     }
   }
 
+  // Efter ett uppehåll: erbjud ett lättare pass
   const last = lastWorkoutDate(d.workouts)
-  if (last && daysBetween(last, now) >= 10) {
+  if (last && daysBetween(last, now) >= 10 && d.daily?.sleep == null) {
     return {
       id: `hem-comeback-${now}`,
-      text: 'Det var ett tag sedan. Ingen fara – vi börjar lugnt. Ett kortpass räcker idag.',
+      text: 'Kul att se dig igen! Ska vi köra lite lättare idag och komma in i det?',
       basis: `Senaste passet ${last}`,
+      chips: ['Ja, lättare', 'Kör som vanligt'],
+    }
+  }
+
+  // Före dagens pass: fråga hur läget är, om dagsformen inte redan är satt
+  if (d.daily?.sleep == null && d.activeWorkoutId == null) {
+    const first = d.profile.name.trim().split(/\s+/)[0]
+    return {
+      id: `hem-laget-${now}`,
+      text: `Läget idag${first ? `, ${first}` : ''}?`,
+      basis: 'Dagsform före passet',
+      chips: ['Pigg', 'Lite trött', 'Ont om tid', 'Ont någonstans'],
     }
   }
 
