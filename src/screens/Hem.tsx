@@ -364,7 +364,7 @@ export function Hem() {
             ) : (
               <>
                 {/* Dagsformen frågas här, med ett tryck – inte som en egen sektion på startsidan */}
-                <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 'var(--s-4)' }} onClick={() => (formDone ? ensureWorkout() : setAskMood(true))}>
+                <button type="button" className="btn btn--primary btn--block btn--start" style={{ marginTop: 'var(--s-4)' }} onClick={() => (formDone ? ensureWorkout() : setAskMood(true))}>
                   Starta passet
                 </button>
                 <button type="button" className="link-btn short-toggle" aria-pressed={shortPick} onClick={() => {

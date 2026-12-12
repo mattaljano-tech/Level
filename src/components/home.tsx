@@ -392,6 +392,29 @@ function DoneSheet({
  * Vertikal scroll fungerar som vanligt på kortet.
  * preview = passet har inte startat: bara en nedtonad förhandsvisning av första övningen.
  */
+/** Hela dagens pass i en rad per övning – syns före start */
+function PassLineup({ items }: { items: TrainItem[] }) {
+  const { sex } = useProfile()
+  return (
+    <ol className="lineup" aria-label="Dagens pass">
+      {items.map((it, i) => {
+        const thumb = exerciseMedia(it.exercise.id, sex)?.thumb
+        const w = it.bodyweight ? 'kroppsvikt' : it.planned[0]?.kg ? `${kg(it.planned[0].kg)} kg` : 'testa vikt'
+        return (
+          <li key={it.index} className="lineup-row">
+            <span className="lineup-num num">{i + 1}</span>
+            {thumb ? <img className="lineup-thumb" src={thumb} alt="" loading="lazy" /> : <span className="lineup-thumb" aria-hidden />}
+            <span className="lineup-name">{it.exercise.name}</span>
+            <span className="lineup-meta num">
+              {it.planned.length}×{repLabel(it.slot).replace(/^\d+×/, '')} · {w}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 export function SwipeDeck({
   items,
   index,
@@ -537,16 +560,17 @@ export function SwipeDeck({
     )
   }
 
-  /* Före start: nedtonad förhandsvisning – ingenting går att trycka på av misstag */
+  /* Före start: första övningen i full färg och hela passet under – så man får lust att köra */
   if (preview) {
     return (
       <div className="deck deck--preview" aria-label={`Första övningen: ${current.exercise.name}`}>
         <p className="deck-preview-label">
-          Första övningen · {items.length} totalt
+          <span className="deck-preview-kicker">Först ut</span> · {items.length} övningar idag
         </p>
         <div className="deck-card deck-card--preview" aria-hidden>
           <ExerciseCard item={current} total={items.length} logged={[]} pb={null} interactive={false} onTapSet={() => {}} onEditSet={() => {}} onRemoveSet={() => {}} />
         </div>
+        <PassLineup items={items} />
       </div>
     )
   }

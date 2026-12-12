@@ -3293,23 +3293,100 @@ a.row:active {
   color: var(--text-2);
 }
 
-/* ---------- Före start: nedtonad förhandsvisning ---------- */
+/* ---------- Före start: första övningen i full färg + hela passet ---------- */
 
 .deck-preview-label {
   margin-top: var(--s-5);
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
-
-.deck-card--preview {
-  margin-top: var(--s-2);
-  opacity: 0.55;
-  filter: saturate(0.6);
-  pointer-events: none;
+.deck-preview-kicker {
+  font-weight: 600;
+  color: var(--accent-text);
 }
 
+/* Kortet lyser svagt varmt – redo att köras, men går inte att trycka på av misstag */
+.deck-card--preview {
+  margin-top: var(--s-2);
+  pointer-events: none;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 22px 60px -28px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: preview-glow 3.2s ease-in-out infinite;
+}
 .deck-card--preview .setdot {
   min-height: 52px;
+  opacity: 0.75;
+}
+@keyframes preview-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent),
+      0 22px 60px -30px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent),
+      0 22px 60px -24px color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+}
+
+/* Startknappen före passet får lite värme under sig */
+.btn--start {
+  box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+/* Hela dagens pass, en rad per övning */
+.lineup {
+  list-style: none;
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.lineup-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.lineup-num {
+  flex: none;
+  width: 18px;
+  font-family: var(--font-num);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.lineup-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm, 8px);
+  object-fit: cover;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+}
+.lineup-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.lineup-meta {
+  flex: none;
+  font-family: var(--font-num);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.lineup-row:first-child .lineup-num {
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card--preview {
+    animation: none;
+  }
 }
 
 /* ---------- Frågan när övningen är klar (bottenark) ---------- */

@@ -132,19 +132,22 @@ function CoachDock() {
 
   return (
     <>
+      {/* Coachen sitter i skärmens kant och pratar ut mot sidan */}
       <div className="coach-dock">
-        <div className={tip ? 'coach-say coach-say--tip' : 'coach-say'} role={tip ? 'status' : undefined}>
-          <button type="button" className="coach-say-main" aria-label={tip ? undefined : 'Öppna coachen'} aria-expanded={open} onClick={openSheet}>
-            <Mono />
-            {tip && <span className="coach-say-text">{bubble!.text}</span>}
-          </button>
-          {tip && (
+        {tip && (
+          <div className="coach-tip" role="status">
+            <button type="button" className="coach-tip-text" onClick={openSheet}>
+              {bubble!.text}
+            </button>
             <button type="button" className="coach-x" aria-label="Stäng tipset" onClick={() => setBubble(null)}>
               <X size={16} aria-hidden />
             </button>
-          )}
+          </div>
+        )}
+        <button type="button" className="coach-tab" aria-label="Öppna coachen" aria-expanded={open} onClick={openSheet}>
+          <Mono />
           {!tip && fresh && activeId == null && <span className="coach-dot" aria-hidden />}
-        </div>
+        </button>
       </div>
       {open && (
         <CoachSheet
