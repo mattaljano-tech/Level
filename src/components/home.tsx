@@ -415,13 +415,15 @@ function PassLineup({ items }: { items: TrainItem[] }) {
         const thumb = exerciseMedia(it.exercise.id, sex)?.thumb
         const w = it.bodyweight ? 'kroppsvikt' : it.planned[0]?.kg ? `${kg(it.planned[0].kg)} kg` : 'testa vikt'
         return (
-          <li key={it.index} className="lineup-row">
-            <span className="lineup-num num">{i + 1}</span>
-            {thumb ? <img className="lineup-thumb" src={thumb} alt="" loading="lazy" /> : <span className="lineup-thumb" aria-hidden />}
-            <span className="lineup-name">{it.exercise.name}</span>
-            <span className="lineup-meta num">
-              {it.planned.length}×{repLabel(it.slot).replace(/^\d+×/, '')} · {w}
-            </span>
+          <li key={it.index}>
+            <a className="lineup-row" href={href('ovningar', it.exercise.id)} aria-label={`${it.exercise.name}, visa övningen`}>
+              <span className="lineup-num num">{i + 1}</span>
+              {thumb ? <img className="lineup-thumb" src={thumb} alt="" loading="lazy" /> : <span className="lineup-thumb" aria-hidden />}
+              <span className="lineup-name">{it.exercise.name}</span>
+              <span className="lineup-meta num">
+                {it.planned.length}×{repLabel(it.slot).replace(/^\d+×/, '')} · {w}
+              </span>
+            </a>
           </li>
         )
       })}
