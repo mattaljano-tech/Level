@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Equipment, Place, SessionId, SessionsPerWeek, Sex } from '../data/types'
+import type { Equipment, Focus, Place, SessionId, SessionsPerWeek, Sex } from '../data/types'
 
 /* ---------- Typer ---------- */
 
@@ -30,6 +30,10 @@ export interface Profile {
   /** Vilotider i sekunder */
   restBaseSec: number
   restIsoSec: number
+  /** Vad användaren vill prioritera. Saknas = helhet. */
+  focus?: Focus
+  /** Valda varianter i progressionsstegarna: övnings-id → variant som används i stället */
+  variants?: Record<string, string>
   /** Programstart, YYYY-MM-DD */
   startDate: string
   createdAt: number

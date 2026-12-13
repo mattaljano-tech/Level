@@ -27,6 +27,15 @@ const PLAIN: Record<string, string> = {
   'kb-swings': 'Sving med kettlebell från höften',
   'burpee-intervall': 'Ned på golvet och upp med ett hopp',
   'tempoknaboj': 'Långsamma knäböj utan vikt',
+  'lutande-hantelcurl': 'Sittande curl på lutad bänk – biceps',
+  hammercurl: 'Curl med tummen uppåt – biceps och underarm',
+  tricepsextension: 'Liggande, böj bara armbågen – baksida arm',
+  'hoftabduktion': 'Liggande sidolyft med benet – sidan av sätet',
+  'varldens-basta-stretch': 'Utfall med vridning – höft och övre rygg',
+  'hoft-9090': 'Sittande höftrörlighet, knäna fälls från sida till sida',
+  'oppna-boken': 'Liggande vridning – övre ryggen',
+  'band-pull-apart': 'Dra isär ett gummiband – baksida axlar',
+  'tandemgang': 'Gå häl mot tå – balans',
 }
 
 export function plainOf(id: string): string | undefined {

@@ -8,6 +8,7 @@ import { deleteAll, importAll } from '../db/backup'
 import { downloadBackup } from '../logic/device'
 import { beep, unlockAudio } from '../logic/sound'
 import { SessionsPicker } from '../components/SessionsPicker'
+import { FocusPicker } from '../components/FocusPicker'
 import { SpotifySettings } from '../components/spotify'
 import { useProfile } from '../profile'
 import { href } from '../router'
@@ -62,7 +63,11 @@ export function Installningar() {
         <div className="field">
           <span className="field-label">Veckomål</span>
           <SessionsPicker value={p.sessionsPerWeek} onChange={(v) => save({ sessionsPerWeek: v })} />
-          <p className="field-hint">Det du tror att du hinner en vanlig vecka. Passen turas om oavsett.</p>
+          <p className="field-hint">Det du tror att du hinner en vanlig vecka. Passen turas om oavsett. Vid 2 pass tränar du hela kroppen varje gång.</p>
+        </div>
+        <div className="field">
+          <span className="field-label">Vad vill du prioritera?</span>
+          <FocusPicker value={p.focus ?? 'helhet'} onChange={(v) => save({ focus: v })} />
         </div>
         <div className="rows" style={{ marginTop: 'var(--s-4)' }}>
           <CheckRow

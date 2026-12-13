@@ -11,6 +11,8 @@ import { CheckRow, parseNum } from './form'
 import { formatNumber } from './ui'
 import { exerciseMedia } from '../data/media'
 import { useProfile } from '../profile'
+import { effortText } from '../data/effort'
+import { LadderButton } from './ladder'
 import { DigitWheel } from './DigitWheel'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
@@ -156,6 +158,16 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
           </div>
         </div>
 
+        {effortText(exercise, item.intro) && <p className="card-effort">{effortText(exercise, item.intro)}</p>}
+        {(target.kind === 'restart' || target.kind === 'levelup') && (
+          <p className="card-note" onPointerDown={stop}>
+            {target.message}{' '}
+            {target.kind === 'levelup' && target.harder && interactive && (
+              <LadderButton from={exercise} to={target.harder} label={(n) => `Byt till ${n.toLowerCase()}`} />
+            )}
+          </p>
+        )}
+
         {editingWeight && target.kg != null && (
           <WeightEditor exerciseId={exercise.id} value={target.kg} step={step} manual={target.kind === 'manual'} onClose={() => setEditingWeight(false)} />
         )}
@@ -250,6 +262,8 @@ function ExerciseCard({ item, total, logged, pb, interactive, onTapSet, onEditSe
             <p>
               <strong>Tränar:</strong> {exercise.primary.join(', ').toLowerCase()}
             </p>
+            {exercise.easier && <LadderButton from={exercise} to={exercise.easier} label={(n) => `För tungt? Byt till ${n.toLowerCase()}`} />}
+            {exercise.harder && target.kind !== 'levelup' && <LadderButton from={exercise} to={exercise.harder} label={(n) => `För lätt? Byt till ${n.toLowerCase()}`} />}
             {canEditWeight && (
               <button type="button" className="link-btn" onClick={() => setEditingWeight(true)}>
                 Ändra vikt

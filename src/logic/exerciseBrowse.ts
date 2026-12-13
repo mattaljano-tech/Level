@@ -58,7 +58,8 @@ export function browseList(filter: MuscleGroup | 'Alla', place: Place, equipment
   return EXERCISE_LIST.filter((ex) => {
     if (filter !== 'Alla' && ex.group !== filter) return false
     const uses = usageOf(ex.id)
-    if (place === 'gym') return uses.some((u) => u.role !== 'hemma') || ex.home === null
+    // Gym: övningar i programmet, gymövningar och sådant som inte hör till en plats (rörlighet, steg i stegarna)
+    if (place === 'gym') return uses.some((u) => u.role !== 'hemma') || ex.home === null || uses.length === 0
     return canDoAtHome(ex, equipment)
   }).sort((a, b) => a.name.localeCompare(b.name, 'sv'))
 }

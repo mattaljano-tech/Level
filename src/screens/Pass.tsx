@@ -12,10 +12,12 @@ import { useNow } from '../hooks/useNow'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ACTIVE_KEY, discardWorkout, elapsedMs, finishWorkout, patchActive, startWorkout, type ActiveState } from '../logic/active'
 import { parseDate, today } from '../logic/dates'
-import { isDeloadWeek, nextSession, programPosition, repLabel, resolveFinisher, resolveSlot, swapOptions } from '../logic/program'
+import { activeSlots, adjustSets, isDeloadWeek, isIntroWeek, nextSession, programPosition, repLabel, resolveFinisher, resolveSlot, swapOptions } from '../logic/program'
 import { computeTarget, isLowForm, sessionsFor, stepFor, type Overrides, type Target } from '../logic/progression'
 import { bestBefore, e1rm, formatClock, restFor, summarize, warmupSets } from '../logic/session'
 import { useProfile } from '../profile'
+import { effortText } from '../data/effort'
+import { LadderButton } from '../components/ladder'
 import { href, useRoute } from '../router'
 
 const kg = (n: number) => formatNumber(n, n % 1 ? 1 : 0)
@@ -157,10 +159,8 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
   const history = sets.filter((s) => s.workoutId !== workout.id)
   const lowForm = isLowForm({ date: workout.date, sleep: workout.sleep ?? undefined, energy: workout.energy ?? undefined })
 
-  const items: Item[] = session.slots.map((raw, index) => {
-    const halved = workout.deload ? { ...raw, sets: Math.ceil(raw.sets / 2) } : raw
-    // Kortpass: samma regel som på startsidan
-    const slot = workout.short ? { ...halved, sets: Math.min(halved.sets, 2) } : halved
+  const intro = isIntroWeek(programPosition(profile.startDate, workout.date).week)
+  const items: Item[] = activeSlots(session, workout.place, profile.equipment, !!workout.short).map((raw, index) => {
     const swapId = state.swaps[index]
     const exercise = swapId ? EXERCISES[swapId] : resolveSlot(raw, workout.place, profile.equipment)
     const target = computeTarget(exercise, raw, profile, sessionsFor(exercise.id, history), {
@@ -168,6 +168,8 @@ function ActiveView({ state, workout, sets }: { state: ActiveState; workout: Wor
       deload: workout.deload,
       override: overrides[exercise.id],
     })
+    // Samma regler som på startsidan: återhämtningsvecka, inkörning, återstart och kortpass
+    const slot = adjustSets(raw, { deload: workout.deload, intro, restart: target.kind === 'restart', short: !!workout.short })
     return { index, slot, exercise, target }
   })
   const finisherIndex = items.length
@@ -322,7 +324,7 @@ function omit<T>(o: Record<string, T>, k: string): Record<string, T> {
 }
 
 function defaultReps(target: Target, slot: Slot, i: number) {
-  if (target.kind === 'increase' || target.kind === 'reduce' || target.kind === 'first') return slot.repMin
+  if (target.kind === 'increase' || target.kind === 'reduce' || target.kind === 'first' || target.kind === 'restart') return slot.repMin
   return target.lastReps[i] ?? slot.repMin
 }
 
@@ -402,7 +404,7 @@ function ExerciseLogger({ item, workout, state, mine, allSets, profile }: { item
 
     // Vila startar automatiskt efter arbetsset, utom efter sista setet i sista övningen
     const rest = restFor(ex, profile)
-    const lastOfAll = index === SESSION_BY_ID[workout.sessionId].slots.length - 1 && i === slot.sets - 1
+    const lastOfAll = index === activeSlots(SESSION_BY_ID[workout.sessionId], workout.place, profile.equipment, !!workout.short).length - 1 && i === slot.sets - 1
     if (rest > 0 && !lastOfAll) await patchActive({ rest: { endsAt: Date.now() + rest * 1000, total: rest } })
   }
 
@@ -459,7 +461,13 @@ function ExerciseLogger({ item, workout, state, mine, allSets, profile }: { item
         </div>
       )}
 
-      <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>{target.message}</p>
+      <p className={target.kind === 'increase' ? 'carousel-msg carousel-msg--up' : 'carousel-msg'}>
+        {target.message}{' '}
+        {target.kind === 'levelup' && target.harder && <LadderButton from={ex} to={target.harder} label={(n) => `Byt till ${n.toLowerCase()}`} />}
+      </p>
+      {effortText(ex, isIntroWeek(programPosition(profile.startDate, workout.date).week)) && (
+        <p className="card-effort">{effortText(ex, isIntroWeek(programPosition(profile.startDate, workout.date).week))}</p>
+      )}
 
       {pb && <PbBanner kgValue={pb.kg} reps={pb.reps} from={pb.from} to={pb.to} />}
 

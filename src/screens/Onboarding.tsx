@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { CheckRow, NumberInput, TextInput } from '../components/form'
 import { DigitWheel } from '../components/DigitWheel'
 import { Segmented, Wordmark, formatNumber } from '../components/ui'
-import { EQUIPMENT_LABEL, type Equipment, type SessionsPerWeek, type Sex } from '../data/types'
+import { EQUIPMENT_LABEL, type Equipment, type Focus, type SessionsPerWeek, type Sex } from '../data/types'
 import { SessionsPicker } from '../components/SessionsPicker'
+import { FocusPicker } from '../components/FocusPicker'
+import { configureProgram } from '../logic/program'
 import { db, type Profile } from '../db/db'
 import { today } from '../logic/dates'
 import { defaultProfileExtras, suggestedStartWeight, weightedProgramExercises } from '../logic/program'
@@ -18,6 +20,7 @@ interface Draft {
   goalKg: number | null
   waistCm: number | null
   sessionsPerWeek: SessionsPerWeek
+  focus: Focus
   equipment: Equipment[]
   dbMin: number | null
   dbMax: number | null
@@ -39,6 +42,7 @@ const EMPTY: Draft = {
   goalKg: 77,
   waistCm: null,
   sessionsPerWeek: 3,
+  focus: 'helhet',
   equipment: [],
   dbMin: null,
   dbMax: null,
@@ -68,6 +72,8 @@ export function Onboarding() {
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = (patch: Partial<Draft>) => setD((p) => ({ ...p, ...patch }))
+  // Passlistan och startvikterna följer valen: helkropp vid 2 pass, fokusövningar inlagda
+  configureProgram({ sessionsPerWeek: d.sessionsPerWeek, focus: d.focus })
   const idx = STEPS.indexOf(step)
 
   const errors = useMemo(() => {
@@ -130,6 +136,7 @@ export function Onboarding() {
       startWeightKg: d.weightKg!,
       goalWeightKg: d.goalKg!,
       sessionsPerWeek: d.sessionsPerWeek,
+      focus: d.focus,
       equipment: d.equipment,
       dumbbells: d.equipment.includes('hantlar') ? { min: d.dbMin!, max: d.dbMax!, step: d.dbMin! < 5 ? 1 : 2 } : null,
       kettlebellKg: d.equipment.includes('kettlebell') ? d.kettlebellKg : null,
@@ -273,9 +280,14 @@ export function Onboarding() {
           <>
             <h1 className="ob-title">Hur mycket hinner du?</h1>
             <p className="ob-lead">
-              Välj hur många pass du tror att du hinner en vanlig vecka. Programmets fyra pass, A–D, turas om – missar du ett tar du bara nästa på tur. Du kan ändra när som helst.
+              Välj hur många pass du tror att du hinner en vanlig vecka. Passen turas om – missar du ett tar du bara nästa på tur. Du kan ändra när som helst.
             </p>
             <SessionsPicker value={d.sessionsPerWeek} onChange={(v) => set({ sessionsPerWeek: v })} />
+            {d.sessionsPerWeek === 2 && <p className="field-hint">Med två pass i veckan tränar du hela kroppen varje gång – då hinner varje muskel tränas två gånger i veckan.</p>}
+            <h2 className="label" style={{ marginTop: 'var(--s-6)', marginBottom: 'var(--s-3)' }}>
+              Vad vill du prioritera?
+            </h2>
+            <FocusPicker value={d.focus} onChange={(v) => set({ focus: v })} />
             <div className="rows" style={{ marginTop: 'var(--s-5)' }}>
               {PROGRAM.map((s) => (
                 <div className="row" key={s.id}>
