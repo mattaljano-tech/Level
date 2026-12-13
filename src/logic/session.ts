@@ -61,7 +61,7 @@ function dedupe(sets: PlannedSet[], workKg: number) {
 
 /** Vilotid i sekunder efter ett arbetsset */
 export function restFor(ex: Exercise, profile: Profile): number {
-  if (ex.kind === 'kondition') return 0
+  if (ex.kind === 'kondition' || ex.kind === 'rorlighet') return 0
   return ex.kind === 'isolering' ? profile.restIsoSec : profile.restBaseSec
 }
 

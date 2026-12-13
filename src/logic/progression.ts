@@ -8,9 +8,11 @@ import { roundTo } from './program'
  * - Under botten av intervallet två pass i rad → föreslå −10 %.
  * - Låg dagsform → håll vikten i stället för att öka.
  * - Deload → samma vikt, halva antalet set.
+ * - Återstart: övningen inte gjord på 14+ dagar → −10 %, 28+ dagar → −20 % och ett set mindre.
+ * - Kroppsvikt: alla set i toppen två pass i rad → föreslå nästa steg i stegen.
  */
 
-export type TargetKind = 'first' | 'increase' | 'hold' | 'reduce' | 'lowform' | 'deload' | 'bodyweight' | 'manual'
+export type TargetKind = 'first' | 'increase' | 'hold' | 'reduce' | 'lowform' | 'deload' | 'bodyweight' | 'manual' | 'restart' | 'levelup'
 
 /** Vikt som användaren har satt själv. Gäller tills ett nyare pass med övningen loggats. */
 export interface WeightOverride {
@@ -28,6 +30,23 @@ export interface Target {
   /** Reps kvar (summerat över seten) tills alla set når toppen */
   repsToIncrease: number | null
   message: string
+  /** Nästa steg i stegen när kind = 'levelup' */
+  harder?: string
+}
+
+/** Dagar sedan övningen senast gjordes */
+export function daysSince(history: SetLog[][], now = Date.now()): number | null {
+  const last = history[0]
+  if (!last) return null
+  return (now - Math.max(...last.map((s) => s.doneAt))) / 86_400_000
+}
+
+/** Andel att ta ned vikten med efter ett uppehåll, eller null om inget uppehåll */
+export function restartFactor(days: number | null): number | null {
+  if (days == null) return null
+  if (days >= 28) return 0.8
+  if (days >= 14) return 0.9
+  return null
 }
 
 /** Arbetsset (inte uppvärmning) per pass, nyast först */
@@ -87,6 +106,23 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
     }
   }
 
+  // Uppehåll: börja lättare och bygg upp igen
+  const factor = restartFactor(daysSince(history))
+  if (factor) {
+    const weeks = Math.floor(daysSince(history)! / 7)
+    const kg = bodyweight || lastKg == null ? null : roundTo(lastKg * factor, ex.load === 'hantlar' ? 1 : 2.5)
+    return {
+      kind: 'restart',
+      kg,
+      lastKg,
+      lastReps,
+      repsToIncrease: null,
+      message: bodyweight
+        ? `Första gången på ${weeks} veckor – ett set mindre och 2–3 lyft i reserv. Kroppen kommer ihåg snabbt.`
+        : `Första gången på ${weeks} veckor – ${factor === 0.8 ? '20' : '10'} % lättare och ett set mindre. Du är tillbaka på din gamla vikt inom några pass.`,
+    }
+  }
+
   const repsToIncrease =
     last.length >= slot.sets ? last.slice(0, slot.sets).reduce((sum, s) => sum + Math.max(0, slot.repMax - s.reps), 0) : null
   const allTop = repsToIncrease === 0
@@ -97,6 +133,18 @@ export function computeTarget(ex: Exercise, slot: Slot, profile: Profile, histor
   }
 
   if (bodyweight) {
+    const prevTop = !!history[1] && history[1].length >= slot.sets && history[1].slice(0, slot.sets).every((s) => s.reps >= slot.repMax)
+    if (allTop && prevTop && ex.harder) {
+      return {
+        kind: 'levelup',
+        kg: null,
+        lastKg,
+        lastReps,
+        repsToIncrease,
+        harder: ex.harder,
+        message: 'Alla set i toppen två pass i rad – dags för nästa steg.',
+      }
+    }
     return {
       kind: 'bodyweight',
       kg: null,

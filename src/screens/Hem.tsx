@@ -6,6 +6,7 @@ import { Kpi, Section, Segmented, Wordmark, formatNumber } from '../components/u
 import { SpotifyMini } from '../components/spotify'
 import { IntervalTimer, RestBar } from '../components/workout'
 import { SESSION_BY_ID } from '../data/program'
+import { MOBILITY_KEY, type MobilityLog } from '../data/mobility'
 import type { Place } from '../data/types'
 import { db, type Daily, type Workout } from '../db/db'
 import { useNow } from '../hooks/useNow'
@@ -90,6 +91,8 @@ export function Hem() {
   const weekStartDate = weekStart(now)
   const cardioWeek = cardio.filter((c) => c.date >= weekStartDate)
   const cardioMin = cardioWeek.reduce((m, c) => m + c.minutes, 0)
+  const mobilityLog = (useLive(() => db.kv.get(MOBILITY_KEY), [])?.value as MobilityLog[] | undefined) ?? []
+  const mobilityWeek = mobilityLog.filter((l) => l.date >= weekStartDate).length
 
   /* Veckor */
   const weeks = useMemo(() => weeklyCounts(workouts, now, STREAK_WEEKS), [workouts, now])
@@ -532,6 +535,17 @@ export function Hem() {
           <span className="row-end">
             <span className="row-num">{cardioMin} min</span>
             <span className="link-btn">Logga</span>
+          </span>
+        </a>
+        <a className="row" href={href('hem', 'rorlighet')}>
+          <span className="row-main">
+            <span className="row-title">Rörlighet och balans</span>
+            <span className="row-sub" style={{ display: 'block' }}>
+              {mobilityWeek === 0 ? 'Tre korta pass på 7–9 minuter – höfter, axlar och balans' : `${mobilityWeek} pass den här veckan`}
+            </span>
+          </span>
+          <span className="row-end">
+            <span className="link-btn">Starta</span>
           </span>
         </a>
       </Section>

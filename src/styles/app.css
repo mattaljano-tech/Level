@@ -1090,7 +1090,7 @@ a.row:active {
 
 .notice {
   padding: var(--s-3) var(--s-4);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--line-strong);
   background: var(--accent-soft);
   font-size: var(--fs-sm);
 }
@@ -1772,7 +1772,7 @@ a.row:active {
 .pb {
   margin-top: var(--s-3);
   padding: var(--s-3) var(--s-4);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--line-strong);
   background: var(--accent-soft);
   animation: pb-in var(--dur-med) var(--ease-out);
 }
@@ -3510,7 +3510,7 @@ a.row:active {
   top: 15px;
   width: 10px;
   height: 6px;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--line-strong);
   border-bottom: 2px solid var(--accent);
   transform: rotate(-45deg);
 }
@@ -3995,4 +3995,26 @@ a.row:active {
 .week-summary + .home-notice {
   margin-top: 0;
   border-top: 0;
+}
+
+/* ---------- Ansträngning och steg i stegen ---------- */
+.card-effort {
+  margin-top: var(--s-3);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--line-strong);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.card-note {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.card-note .link-btn,
+.carousel-msg .link-btn {
+  display: inline;
+  min-height: 0;
+  padding: 0;
 }

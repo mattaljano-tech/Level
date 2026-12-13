@@ -1,6 +1,6 @@
 import { EXERCISES } from '../data/exercises'
-import { FINISHERS, PROGRAM } from '../data/program'
-import type { Equipment, Exercise, Place, ProgramSession, Sex, Slot } from '../data/types'
+import { FINISHERS, FOCUS_SLOTS, FULLBODY_PROGRAM, PROGRAM, SESSION_BY_ID, SPLIT_PROGRAM } from '../data/program'
+import type { Equipment, Exercise, Focus, Place, ProgramSession, Sex, Slot } from '../data/types'
 import type { Profile } from '../db/db'
 import { daysBetween, today } from './dates'
 
@@ -9,20 +9,86 @@ export function canDoAtHome(ex: Exercise, equipment: Equipment[]): boolean {
   return ex.home !== null && ex.home.every((e) => equipment.includes(e))
 }
 
+/* ---------- Programmet som gäller för profilen ---------- */
+
+/** Valda steg i progressionsstegarna (övnings-id → variant). Sätts av configureProgram. */
+let variants: Record<string, string> = {}
+let configured = ''
+
+function withFocus(session: ProgramSession, focus: Focus | undefined, pairIndex: number | null): ProgramSession {
+  if (!focus || focus === 'helhet') return session
+  const def = FOCUS_SLOTS[focus]
+  const plus = (sl: Slot) => (def.plusSet?.includes(sl.exercise) ? { ...sl, sets: sl.sets + 1 } : sl)
+  const pair = pairIndex != null ? def.add[pairIndex] : def.add.find(([id]) => id === session.id)
+  return { ...session, slots: [...session.slots.map(plus), ...(pair ? pair[1] : [])] }
+}
+
+/**
+ * Bygger om programmet efter profilen: helkropp vid 2 pass/vecka, annars A–D, med fokusval.
+ * Anropas när profilen laddas. Allt annat (startsidan, passet, coachen) läser PROGRAM/SESSION_BY_ID.
+ */
+export function configureProgram(p: { sessionsPerWeek: number; focus?: Focus; variants?: Record<string, string> }) {
+  variants = p.variants ?? {}
+  const key = `${p.sessionsPerWeek}|${p.focus ?? 'helhet'}`
+  if (key === configured) return
+  configured = key
+  const split = SPLIT_PROGRAM.map((s) => withFocus(s, p.focus, null))
+  const full = FULLBODY_PROGRAM.map((s, i) => withFocus(s, p.focus, i))
+  for (const s of [...split, ...full]) SESSION_BY_ID[s.id] = s
+  PROGRAM.splice(0, PROGRAM.length, ...(p.sessionsPerWeek === 2 ? full : split))
+}
+
+/** Följer valda steg i stegen så länge varianten går att göra på platsen */
+function applyVariant(ex: Exercise, place: Place, equipment: Equipment[]): Exercise {
+  const seen = new Set<string>([ex.id])
+  let cur = ex
+  for (let next = variants[cur.id]; next && !seen.has(next); next = variants[cur.id]) {
+    const n = EXERCISES[next]
+    if (!n || (place === 'hemma' && !canDoAtHome(n, equipment))) break
+    seen.add(next)
+    cur = n
+  }
+  return cur
+}
+
+/** Spara ett nytt steg: från en övning till en svårare/lättare variant. Tar bort ett omvänt val. */
+export function nextVariants(current: Record<string, string> | undefined, from: string, to: string): Record<string, string> {
+  const v = { ...(current ?? {}) }
+  // Tillbaka ett steg: ta bort valet som ledde hit i stället för att skapa en slinga
+  if (v[to] === from) delete v[to]
+  else v[from] = to
+  return v
+}
+
 /** Vilken övning som gäller för en plats i programmet, gym eller hemma */
 export function resolveSlot(slot: Slot, place: Place, equipment: Equipment[]): Exercise {
-  if (place === 'gym') return EXERCISES[slot.exercise]
+  if (place === 'gym') return applyVariant(EXERCISES[slot.exercise], place, equipment)
   for (const id of slot.home) {
     const ex = EXERCISES[id]
-    if (ex && canDoAtHome(ex, equipment)) return ex
+    if (ex && canDoAtHome(ex, equipment)) return applyVariant(ex, place, equipment)
   }
   // Sista varianten kräver ingen utrustning, men säkra upp ändå
   return EXERCISES[slot.home[slot.home.length - 1]]
 }
 
-/** Byten under passet: likvärdiga alternativ som går att göra på platsen */
+/** Går platsen att göra här? Fokusövningar hemma kan sakna variant för utrustningen. */
+export function slotAvailable(slot: Slot, place: Place, equipment: Equipment[]): boolean {
+  if (place === 'gym') return true
+  return slot.home.some((id) => EXERCISES[id] && canDoAtHome(EXERCISES[id], equipment))
+}
+
+/**
+ * Platserna som gäller i dag. Fokusövningar ligger sist och hoppas över i kortpass
+ * eller när de inte går att göra hemma – index för övriga platser ändras aldrig.
+ */
+export function activeSlots(session: ProgramSession, place: Place, equipment: Equipment[], short: boolean): Slot[] {
+  return session.slots.filter((sl) => !sl.optional || (!short && slotAvailable(sl, place, equipment)))
+}
+
+/** Byten under passet: likvärdiga alternativ som går att göra på platsen, plus stegen lättare/svårare */
 export function swapOptions(slot: Slot, place: Place, equipment: Equipment[]): Exercise[] {
-  const ids = place === 'gym' ? [slot.exercise, ...slot.swaps] : slot.home
+  const base = place === 'gym' ? [slot.exercise, ...slot.swaps] : slot.home
+  const ids = base.flatMap((id) => [id, EXERCISES[id]?.easier, EXERCISES[id]?.harder, variants[id]].filter((x): x is string => !!x))
   const seen = new Set<string>()
   return ids
     .map((id) => EXERCISES[id])
@@ -50,6 +116,22 @@ export function programPosition(startDate: string, now = today()) {
   return { day, week: Math.floor((day - 1) / 7) + 1 }
 }
 
+/** Inkörning: de två första veckorna i programmet – ett set mindre och mer marginal */
+export function isIntroWeek(week: number) {
+  return week <= 2
+}
+
+/**
+ * Antal set i dag. Ordning: återhämtningsvecka halverar, inkörning och återstart tar bort ett set
+ * (minst två), kortpass ger högst två.
+ */
+export function adjustSets(slot: Slot, o: { deload: boolean; intro: boolean; restart: boolean; short: boolean }): Slot {
+  let sets = o.deload ? Math.ceil(slot.sets / 2) : slot.sets
+  if (!o.deload && (o.intro || o.restart)) sets = Math.max(2, sets - 1)
+  if (o.short) sets = Math.min(sets, 2)
+  return { ...slot, sets }
+}
+
 /** Deload var 6:e vecka */
 export function isDeloadWeek(week: number) {
   return week % 6 === 0
@@ -66,6 +148,11 @@ export function usageOf(exerciseId: string): { session: ProgramSession; slot: Sl
   const out: { session: ProgramSession; slot: Slot; role: 'gym' | 'byte' | 'hemma' }[] = []
   for (const session of PROGRAM) {
     for (const slot of session.slots) {
+      const ladder = [slot.exercise, ...slot.home].some((id) => EXERCISES[id]?.easier === exerciseId || EXERCISES[id]?.harder === exerciseId)
+      if (ladder && slot.exercise !== exerciseId && !slot.home.includes(exerciseId) && !slot.swaps.includes(exerciseId)) {
+        out.push({ session, slot, role: 'byte' })
+        continue
+      }
       if (slot.exercise === exerciseId) out.push({ session, slot, role: 'gym' })
       else if (slot.home.includes(exerciseId)) out.push({ session, slot, role: 'hemma' })
       else if (slot.swaps.includes(exerciseId)) out.push({ session, slot, role: 'byte' })
@@ -98,6 +185,10 @@ const START_RATIO: Record<string, { man: number; kvinna: number }> = {
   'lutande-hantelpress': { man: 0.25, kvinna: 0.13 },
   kabelrodd: { man: 0.55, kvinna: 0.4 },
   sidolyft: { man: 0.08, kvinna: 0.05 },
+  hantelcurl: { man: 0.1, kvinna: 0.06 },
+  'lutande-hantelcurl': { man: 0.08, kvinna: 0.05 },
+  tricepsextension: { man: 0.08, kvinna: 0.05 },
+  'brostodd-hantelrodd': { man: 0.2, kvinna: 0.12 },
 }
 
 export function roundTo(x: number, step: number) {

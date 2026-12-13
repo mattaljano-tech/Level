@@ -1,10 +1,10 @@
-import type { ProgramSession } from './types'
+import type { Focus, ProgramSession, SessionId, Slot } from './types'
 
 /*
- * Överkropp/underkropp, fyra pass. Vid 3 pass/vecka roteras A→B→C→D löpande.
+ * Överkropp/underkropp, fyra pass. Vid 3–5 pass/vecka roteras A→B→C→D löpande.
  * home: hemmavarianter i prioritetsordning – den första vars utrustning finns väljs.
  */
-export const PROGRAM: ProgramSession[] = [
+export const SPLIT_PROGRAM: ProgramSession[] = [
   {
     id: 'A',
     title: 'Underkropp',
@@ -61,4 +61,96 @@ export const FINISHERS = {
   hemma: ['kb-swings', 'burpee-intervall'],
 }
 
-export const SESSION_BY_ID = Object.fromEntries(PROGRAM.map((s) => [s.id, s])) as Record<ProgramSession['id'], ProgramSession>
+/*
+ * Helkropp vid 2 pass/vecka. Med delat upplägg tränas varje kroppshalva bara en gång i veckan;
+ * två helkroppspass ger dubbelt så ofta per muskel och lite mer volym på samma tid.
+ * Platserna är tagna från A–D med samma byten och hemmavarianter.
+ */
+const slotOf = (id: SessionId, exercise: string, patch: Partial<Slot> = {}): Slot => {
+  const s = SPLIT_PROGRAM.find((p) => p.id === id)!.slots.find((sl) => sl.exercise === exercise)!
+  return { ...s, ...patch }
+}
+
+export const FULLBODY_PROGRAM: ProgramSession[] = [
+  {
+    id: 'H1',
+    title: 'Helkropp',
+    focus: 'Knäböj och bänk',
+    slots: [
+      slotOf('A', 'knaboj', { sets: 4 }),
+      slotOf('B', 'bankpress', { sets: 4 }),
+      slotOf('A', 'rumansk-marklyft'),
+      slotOf('B', 'latsdrag'),
+      slotOf('A', 'pallof-press', { sets: 2 }),
+    ],
+  },
+  {
+    id: 'H2',
+    title: 'Helkropp',
+    focus: 'Höft och drag',
+    slots: [
+      slotOf('C', 'hip-thrust', { sets: 3 }),
+      slotOf('A', 'bulgariska-utfall'),
+      slotOf('D', 'lutande-hantelpress'),
+      slotOf('D', 'kabelrodd', { sets: 4 }),
+      slotOf('B', 'hantelpress-axlar'),
+    ],
+  },
+]
+
+/*
+ * Fokusval: en extra övning (ca 3 set) i två av passen, ungefär 6 extra set i veckan.
+ * Läggs sist i passet så att platsernas ordning – och loggade set – aldrig flyttas.
+ * add: [delat pass, platser]. Vid helkropp går första paret till H1 och andra till H2.
+ * plusSet: övningar som får ett extra set där de finns.
+ */
+const opt = (slot: Omit<Slot, 'optional'>): Slot => ({ ...slot, optional: true })
+
+export const FOCUS_SLOTS: Record<Exclude<Focus, 'helhet'>, { add: [SessionId, Slot[]][]; plusSet?: string[] }> = {
+  armar: {
+    add: [
+      [
+        'B',
+        [
+          opt({ exercise: 'hantelcurl', sets: 3, repMin: 10, repMax: 15, unit: 'reps', swaps: ['hammercurl', 'curl-band'], home: ['hantelcurl', 'curl-band'] }),
+          opt({ exercise: 'tricepsextension', sets: 3, repMin: 10, repMax: 15, unit: 'reps', swaps: [], home: ['tricepsextension', 'stoldips'] }),
+        ],
+      ],
+      ['D', [opt({ exercise: 'lutande-hantelcurl', sets: 3, repMin: 8, repMax: 12, unit: 'reps', swaps: ['hammercurl', 'hantelcurl'], home: ['lutande-hantelcurl', 'hammercurl', 'curl-band'] })]],
+    ],
+  },
+  brost: {
+    plusSet: ['bankpress', 'lutande-hantelpress'],
+    add: [
+      ['B', []],
+      ['D', [opt({ exercise: 'armhavningar', sets: 2, repMin: 8, repMax: 20, unit: 'reps', swaps: ['lutande-armhavningar'], home: ['armhavningar'] })]],
+    ],
+  },
+  axlar: {
+    add: [
+      ['B', [opt({ exercise: 'sidolyft', sets: 3, repMin: 12, repMax: 15, unit: 'reps', swaps: ['sidolyft-band'], home: ['sidolyft', 'sidolyft-band'] })]],
+      ['D', [opt({ exercise: 'omvanda-flyes', sets: 3, repMin: 12, repMax: 15, unit: 'reps', swaps: ['facepulls'], home: ['omvanda-flyes', 'facepulls-band', 'ytw'] })]],
+    ],
+  },
+  rumpa: {
+    add: [
+      ['A', [opt({ exercise: 'hip-thrust', sets: 3, repMin: 10, repMax: 15, unit: 'reps', swaps: ['hip-thrust-hemma'], home: ['hip-thrust-hemma'] })]],
+      ['C', [opt({ exercise: 'hoftabduktion', sets: 3, repMin: 12, repMax: 20, unit: 'reps/sida', swaps: [], home: ['hoftabduktion'] })]],
+    ],
+  },
+  rygg: {
+    add: [
+      ['B', [opt({ exercise: 'brostodd-hantelrodd', sets: 3, repMin: 10, repMax: 12, unit: 'reps', swaps: ['kabelrodd', 'hantelrodd'], home: ['brostodd-hantelrodd', 'hantelrodd', 'bandrodd', 'superman-rodd'] })]],
+      ['D', [opt({ exercise: 'facepulls', sets: 3, repMin: 12, repMax: 15, unit: 'reps', swaps: ['omvanda-flyes'], home: ['facepulls-band', 'omvanda-flyes', 'ytw'] })]],
+    ],
+  },
+}
+
+/*
+ * Programmet som gäller just nu – byggs om av configureProgram (logic/program.ts) när profilen
+ * laddas eller ändras: helkropp vid 2 pass/vecka, annars A–D, och fokusval inlagt.
+ * SESSION_BY_ID innehåller alltid alla pass så att gamla pass i historiken går att slå upp.
+ */
+export const PROGRAM: ProgramSession[] = [...SPLIT_PROGRAM]
+
+export const SESSION_BY_ID = Object.fromEntries([...SPLIT_PROGRAM, ...FULLBODY_PROGRAM].map((s) => [s.id, s])) as Record<SessionId, ProgramSession>

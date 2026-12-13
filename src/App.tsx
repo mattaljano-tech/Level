@@ -7,6 +7,7 @@ import { db } from './db/db'
 import { useLive } from './hooks/useLive'
 import { ProfileProvider } from './profile'
 import { requestPersistence } from './logic/device'
+import { configureProgram } from './logic/program'
 import { useRoute } from './router'
 import { Analys } from './screens/Analys'
 import { Designsystem } from './screens/Designsystem'
@@ -18,6 +19,7 @@ import { Onboarding } from './screens/Onboarding'
 import { OvningDetalj } from './screens/OvningDetalj'
 import { Ovningar } from './screens/Ovningar'
 import { Pass } from './screens/Pass'
+import { Rorlighet } from './screens/Rorlighet'
 import { Coach } from './coach/Coach'
 
 function Screen() {
@@ -32,7 +34,7 @@ function Screen() {
     case 'installningar':
       return sub === 'design' ? <Designsystem /> : <Installningar />
     default:
-      return sub === 'kropp' ? <Kropp /> : <Hem />
+      return sub === 'kropp' ? <Kropp /> : sub === 'rorlighet' ? <Rorlighet /> : <Hem />
   }
 }
 
@@ -57,6 +59,8 @@ export function App() {
 
   // Be webbläsaren att inte rensa datan – all träningshistorik finns bara här
   const hasProfile = !!profile
+  // Programmet (helkropp/delat, fokusval, valda steg) byggs om innan något ritas
+  if (profile) configureProgram(profile)
   useEffect(() => {
     if (hasProfile) void requestPersistence()
   }, [hasProfile])
