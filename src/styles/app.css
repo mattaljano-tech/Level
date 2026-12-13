@@ -3351,6 +3351,12 @@ a.row:active {
   gap: 12px;
   min-height: 60px;
   border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lineup-row:active {
+  background: var(--bg-raised);
 }
 .lineup-num {
   flex: none;
@@ -3379,7 +3385,7 @@ a.row:active {
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
-.lineup-row:first-child .lineup-num {
+.lineup li:first-child .lineup-num {
   color: var(--accent-text);
 }
 
