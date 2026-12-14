@@ -61,6 +61,11 @@ const WITH_MEDIA: Record<string, Sex[]> = {
   'roddmaskin-intervall': ['man', 'kvinna'],
   'airbike-intervall': ['man', 'kvinna'],
   'burpee-intervall': ['man', 'kvinna'],
+  hantelcurl: ['man', 'kvinna'],
+  hammercurl: ['man', 'kvinna'],
+  'lutande-hantelcurl': ['man', 'kvinna'],
+  tricepsextension: ['man', 'kvinna'],
+  'lutande-armhavningar': ['man', 'kvinna'],
 }
 
 export interface ExerciseMedia {
